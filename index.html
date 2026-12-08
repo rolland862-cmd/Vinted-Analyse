@@ -3,26 +3,21 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Vinted Batch Studio — Générateur IA Multi-API</title>
+  <title>Vinted Batch Studio — Multi-API (Groq, OpenRouter, Mistral, Cerebras, Gemini)</title>
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#09b1ba" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <style>
     :root {
       --bg: #0f172a;
       --card: #1e293b;
-      --card-hover: #263348;
       --border: #334155;
       --text: #f8fafc;
       --muted: #94a3b8;
       --primary: #09b1ba;
       --primary-hover: #07959d;
       --success: #10b981;
-      --warning: #f59e0b;
       --danger: #ef4444;
     }
-
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -31,264 +26,72 @@
       line-height: 1.5;
       padding: 16px;
     }
-
-    .container { max-width: 1200px; margin: 0 auto; }
-
+    .container { max-width: 1220px; margin: 0 auto; }
     header {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      padding-bottom: 16px;
-      border-bottom: 1px solid var(--border);
-      margin-bottom: 20px;
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 12px; padding-bottom: 16px; border-bottom: 1px solid var(--border); margin-bottom: 20px;
     }
-
-    h1 { font-size: 1.4rem; display: flex; align-items: center; gap: 10px; }
-    .badge {
-      background: var(--primary);
-      color: #000;
-      font-size: 0.75rem;
-      font-weight: 700;
-      padding: 3px 8px;
-      border-radius: 6px;
-    }
-
-    .grid-2 {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 16px;
-      margin-bottom: 20px;
-    }
-    @media (max-width: 850px) { .grid-2 { grid-template-columns: 1fr; } }
-
-    .panel {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 16px;
-    }
-
-    .panel h2 {
-      font-size: 1.05rem;
-      margin-bottom: 12px;
-      color: var(--primary);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-
-    .api-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-    }
+    h1 { font-size: 1.35rem; display: flex; align-items: center; gap: 10px; }
+    .badge { background: var(--primary); color: #041314; font-size: 0.75rem; font-weight: 700; padding: 3px 8px; border-radius: 6px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+    @media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
+    .panel { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+    .panel h2 { font-size: 1.02rem; margin-bottom: 12px; color: var(--primary); display: flex; justify-content: space-between; align-items: center; }
+    .api-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     @media (max-width: 600px) { .api-grid { grid-template-columns: 1fr; } }
-
     .field { margin-bottom: 10px; }
-    .field label {
-      display: flex;
-      justify-content: space-between;
-      font-size: 0.82rem;
-      color: var(--muted);
-      margin-bottom: 4px;
-    }
+    .field label { display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--muted); margin-bottom: 4px; }
     .field input, .field textarea, .field select {
-      width: 100%;
-      background: #0f172a;
-      border: 1px solid var(--border);
-      color: var(--text);
-      border-radius: 8px;
-      padding: 8px 10px;
-      font-size: 0.85rem;
-      font-family: inherit;
+      width: 100%; background: #0f172a; border: 1px solid var(--border); color: var(--text);
+      border-radius: 8px; padding: 8px 10px; font-size: 0.84rem; font-family: inherit;
     }
-    .field textarea { resize: vertical; min-height: 54px; font-family: monospace; font-size: 0.78rem; }
-
+    .field textarea { resize: vertical; min-height: 50px; font-family: monospace; font-size: 0.76rem; }
     .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
     button, .file-label {
-      background: var(--primary);
-      color: #041314;
-      border: none;
-      border-radius: 8px;
-      padding: 9px 14px;
-      font-weight: 600;
-      font-size: 0.88rem;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      transition: 0.15s;
+      background: var(--primary); color: #041314; border: none; border-radius: 8px;
+      padding: 9px 14px; font-weight: 600; font-size: 0.86rem; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px; transition: 0.15s;
     }
     button:hover, .file-label:hover { background: var(--primary-hover); }
     button:disabled { opacity: 0.45; cursor: not-allowed; }
     button.secondary { background: #334155; color: var(--text); }
-    button.secondary:hover { background: #475569; }
     button.danger { background: var(--danger); color: #fff; }
     button.success { background: var(--success); color: #041314; }
-
     input[type="file"] { display: none; }
-
-    .progress-box {
-      margin-top: 14px;
-      background: #0f172a;
-      border-radius: 8px;
-      padding: 12px;
-      border: 1px solid var(--border);
-    }
-    .progress-bar-bg {
-      width: 100%;
-      height: 10px;
-      background: #334155;
-      border-radius: 99px;
-      overflow: hidden;
-      margin: 8px 0;
-    }
-    .progress-bar-fill {
-      height: 100%;
-      width: 0%;
-      background: var(--primary);
-      transition: width 0.25s;
-    }
-    .stats {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 14px;
-      font-size: 0.82rem;
-      color: var(--muted);
-    }
+    .progress-box { margin-top: 14px; background: #0f172a; border-radius: 8px; padding: 12px; border: 1px solid var(--border); }
+    .progress-bar-bg { width: 100%; height: 10px; background: #334155; border-radius: 99px; overflow: hidden; margin: 8px 0; }
+    .progress-bar-fill { height: 100%; width: 0%; background: var(--primary); transition: width 0.25s; }
+    .stats { display: flex; flex-wrap: wrap; gap: 14px; font-size: 0.82rem; color: var(--muted); }
     .stats strong { color: var(--text); }
-
     .log-box {
-      margin-top: 10px;
-      font-family: monospace;
-      font-size: 0.78rem;
-      color: #cbd5e1;
-      background: #090d16;
-      padding: 8px;
-      border-radius: 6px;
-      max-height: 95px;
-      overflow-y: auto;
+      margin-top: 10px; font-family: monospace; font-size: 0.76rem; color: #cbd5e1;
+      background: #090d16; padding: 8px; border-radius: 6px; max-height: 110px; overflow-y: auto;
     }
-
-    .toolbar {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      margin-bottom: 14px;
-    }
-    .search-input {
-      background: var(--card);
-      border: 1px solid var(--border);
-      color: var(--text);
-      padding: 8px 12px;
-      border-radius: 8px;
-      min-width: 240px;
-    }
-
-    .cards-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
-      gap: 16px;
-    }
-
-    .item-card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
-    }
-    .item-header {
-      display: flex;
-      gap: 12px;
-      padding: 12px;
-      background: #162032;
-      border-bottom: 1px solid var(--border);
-    }
-    .thumbs-strip {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 4px;
-      max-width: 164px;
-      flex-shrink: 0;
-    }
-    .item-thumb {
-      width: 78px;
-      height: 78px;
-      object-fit: cover;
-      border-radius: 8px;
-      background: #0f172a;
-    }
-    .thumbs-strip.multi .item-thumb {
-      width: 52px;
-      height: 52px;
-    }
+    .toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; }
+    .search-input { background: var(--card); border: 1px solid var(--border); color: var(--text); padding: 8px 12px; border-radius: 8px; min-width: 240px; }
+    .cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 16px; }
+    .item-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; }
+    .item-header { display: flex; gap: 12px; padding: 12px; background: #162032; border-bottom: 1px solid var(--border); }
+    .thumbs-strip { display: flex; flex-wrap: wrap; gap: 4px; max-width: 164px; flex-shrink: 0; }
+    .item-thumb { width: 78px; height: 78px; object-fit: cover; border-radius: 8px; background: #0f172a; }
+    .thumbs-strip.multi .item-thumb { width: 52px; height: 52px; }
     .item-meta { flex: 1; min-width: 0; }
-    .item-filename {
-      font-size: 0.75rem;
-      color: var(--muted);
-      word-break: break-word;
-    }
-    .item-tags {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 4px;
-      margin-top: 6px;
-    }
-    .tag {
-      font-size: 0.72rem;
-      background: #334155;
-      padding: 2px 6px;
-      border-radius: 4px;
-    }
+    .item-filename { font-size: 0.75rem; color: var(--muted); word-break: break-word; }
+    .item-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+    .tag { font-size: 0.72rem; background: #334155; padding: 2px 6px; border-radius: 4px; }
     .tag.price { background: rgba(16, 185, 129, 0.2); color: #34d399; font-weight: 700; }
     .tag.api { background: rgba(9, 177, 186, 0.2); color: var(--primary); }
-    .tag.multi { background: rgba(245, 158, 11, 0.2); color: #fbbf24; }
-
     .item-body { padding: 12px; flex: 1; display: flex; flex-direction: column; gap: 8px; }
-    .item-title-input {
-      width: 100%;
-      background: #0f172a;
-      border: 1px solid var(--border);
-      color: var(--text);
-      font-weight: 600;
-      padding: 6px 8px;
-      border-radius: 6px;
-      font-size: 0.9rem;
-    }
-    .item-desc-input {
-      width: 100%;
-      background: #0f172a;
-      border: 1px solid var(--border);
-      color: #e2e8f0;
-      padding: 8px;
-      border-radius: 6px;
-      font-size: 0.82rem;
-      min-height: 135px;
-      resize: vertical;
-      font-family: inherit;
-    }
-    .item-actions {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      gap: 6px;
-      padding: 10px 12px;
-      border-top: 1px solid var(--border);
-      background: #162032;
-    }
+    .item-title-input { width: 100%; background: #0f172a; border: 1px solid var(--border); color: var(--text); font-weight: 600; padding: 6px 8px; border-radius: 6px; font-size: 0.9rem; }
+    .item-desc-input { width: 100%; background: #0f172a; border: 1px solid var(--border); color: #e2e8f0; padding: 8px; border-radius: 6px; font-size: 0.82rem; min-height: 130px; resize: vertical; }
+    .item-actions { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; padding: 10px 12px; border-top: 1px solid var(--border); background: #162032; }
     .item-actions button { padding: 6px 10px; font-size: 0.78rem; }
   </style>
 </head>
 <body>
 <div class="container">
   <header>
-    <h1>👕 Vinted Batch Studio <span class="badge">Multi-API & Multi-Photos</span></h1>
+    <h1>👕 Vinted Batch Studio <span class="badge">Groq • OpenRouter • Mistral • Cerebras • Gemini</span></h1>
     <div class="btn-row">
       <button class="success" onclick="exportCSV()">📊 Exporter CSV</button>
       <button class="secondary" onclick="exportTXT()">📄 Exporter TXT</button>
@@ -305,27 +108,33 @@
 
       <div class="api-grid">
         <div class="field">
-          <label>Gemini API Keys (1/ligne) <span>Google AI</span></label>
-          <textarea id="keys_gemini" placeholder="AIzaSy..."></textarea>
-          <input id="model_gemini" value="gemini-2.5-flash" placeholder="Modèle Gemini" style="margin-top:4px;">
+          <label>Groq (<code>gsk_...</code>) <span>1/ligne</span></label>
+          <textarea id="keys_groq" placeholder="gsk_..."></textarea>
+          <input id="model_groq" value="llama-3.2-90b-vision-preview" placeholder="Modèle Vision Groq" style="margin-top:4px;">
         </div>
 
         <div class="field">
-          <label>Mistral API Keys (1/ligne) <span>Mistral AI</span></label>
-          <textarea id="keys_mistral" placeholder="Clé Mistral..."></textarea>
+          <label>OpenRouter (<code>sk-or-v1-...</code>) <span>1/ligne</span></label>
+          <textarea id="keys_openrouter" placeholder="sk-or-v1-..."></textarea>
+          <input id="model_openrouter" value="openrouter/free" placeholder="Modèle OpenRouter" style="margin-top:4px;">
+        </div>
+
+        <div class="field">
+          <label>Mistral (<code>mstrl_...</code>) <span>1/ligne</span></label>
+          <textarea id="keys_mistral" placeholder="mstrl_..."></textarea>
           <input id="model_mistral" value="mistral-small-latest" placeholder="Modèle Mistral" style="margin-top:4px;">
         </div>
 
         <div class="field">
-          <label>OpenAI API Keys (1/ligne) <span>GPT Vision</span></label>
-          <textarea id="keys_openai" placeholder="sk-..."></textarea>
-          <input id="model_openai" value="gpt-4o-mini" placeholder="Modèle OpenAI" style="margin-top:4px;">
+          <label>Cerebras (<code>csk-...</code>) <span>1/ligne</span></label>
+          <textarea id="keys_cerebras" placeholder="csk-..."></textarea>
+          <input id="model_cerebras" value="llama3.1-8b" placeholder="Modèle Cerebras" style="margin-top:4px;">
         </div>
 
-        <div class="field">
-          <label>Grok API Keys (1/ligne) <span>xAI</span></label>
-          <textarea id="keys_grok" placeholder="xai-..."></textarea>
-          <input id="model_grok" value="grok-2-vision-1212" placeholder="Modèle Grok" style="margin-top:4px;">
+        <div class="field" style="grid-column: 1 / -1;">
+          <label>Gemini (<code>AIza...</code> ou <code>AQ....</code>) <span>1/ligne</span></label>
+          <textarea id="keys_gemini" placeholder="AIza... ou AQ...."></textarea>
+          <input id="model_gemini" value="gemini-2.5-flash" placeholder="Modèle Gemini" style="margin-top:4px;">
         </div>
       </div>
 
@@ -333,8 +142,8 @@
         <div class="field">
           <label>Stratégie de répartition</label>
           <select id="strategy">
-            <option value="round_robin">🔄 Rotation (Alterner entre toutes les clés)</option>
-            <option value="fallback">⚡ Priorité (Gemini → Mistral → Grok → OpenAI)</option>
+            <option value="round_robin">🔄 Rotation entre toutes les clés</option>
+            <option value="fallback">⚡ Ordre de liste / Bascule sur erreur</option>
           </select>
         </div>
         <div class="field">
@@ -389,7 +198,7 @@
         <div class="progress-bar-bg">
           <div class="progress-bar-fill" id="progressBar"></div>
         </div>
-        <div class="log-box" id="logBox">Prêt. Configure tes clés API, choisis le nombre de photos par vêtement puis sélectionne un dossier.</div>
+        <div class="log-box" id="logBox">Prêt. Colle tes clés selon leur préfixe (gsk_, sk-or-v1-, mstrl_, csk-, Gemini) puis sélectionne un dossier.</div>
       </div>
     </div>
   </div>
@@ -417,11 +226,8 @@
           database.createObjectStore(STORE_NAME, { keyPath: "id", autoIncrement: true });
         }
       };
-      req.onsuccess = (e) => {
-        db = e.target.result;
-        loadAllFromDB().then(resolve);
-      };
-      req.onerror = (e) => reject(e);
+      req.onsuccess = (e) => { db = e.target.result; loadAllFromDB().then(resolve); };
+      req.onerror = reject;
     });
   }
 
@@ -430,10 +236,7 @@
       const tx = db.transaction(STORE_NAME, "readwrite");
       const store = tx.objectStore(STORE_NAME);
       const req = item.id ? store.put(item) : store.add(item);
-      req.onsuccess = () => {
-        item.id = req.result;
-        resolve(item);
-      };
+      req.onsuccess = () => { item.id = req.result; resolve(item); };
       req.onerror = reject;
     });
   }
@@ -465,82 +268,59 @@
   }
 
   function normalizeRecord(raw) {
-    const thumbs = Array.isArray(raw.thumbs) && raw.thumbs.length > 0
-      ? raw.thumbs
-      : (raw.thumb ? [raw.thumb] : []);
-    const filenames = Array.isArray(raw.filenames) && raw.filenames.length > 0
-      ? raw.filenames
-      : (raw.filename ? [raw.filename] : []);
-    return {
-      ...raw,
-      thumbs,
-      filenames,
-      thumb: thumbs[0] || "",
-      filename: filenames.join(" + ")
-    };
+    const thumbs = Array.isArray(raw.thumbs) && raw.thumbs.length > 0 ? raw.thumbs : (raw.thumb ? [raw.thumb] : []);
+    const filenames = Array.isArray(raw.filenames) && raw.filenames.length > 0 ? raw.filenames : (raw.filename ? [raw.filename] : []);
+    return { ...raw, thumbs, filenames, thumb: thumbs[0] || "", filename: filenames.join(" + ") };
   }
 
   function clearAllDB() {
     if (!confirm("Supprimer toutes les annonces sauvegardées dans le navigateur ?")) return;
     const tx = db.transaction(STORE_NAME, "readwrite");
     tx.objectStore(STORE_NAME).clear();
-    tx.oncomplete = () => {
-      savedItems = [];
-      updateSavedStats();
-      renderCards();
-      log("Base de données locale vidée.");
-    };
+    tx.oncomplete = () => { savedItems = []; updateSavedStats(); renderCards(); log("Base de données locale vidée."); };
   }
 
   const CONFIG_FIELDS = [
-    "keys_gemini", "model_gemini",
+    "keys_groq", "model_groq",
+    "keys_openrouter", "model_openrouter",
     "keys_mistral", "model_mistral",
-    "keys_openai", "model_openai",
-    "keys_grok", "model_grok",
+    "keys_cerebras", "model_cerebras",
+    "keys_gemini", "model_gemini",
     "strategy", "delay_ms", "photos_per_item", "custom_note"
   ];
 
   function saveConfig() {
     const cfg = {};
     CONFIG_FIELDS.forEach(id => cfg[id] = document.getElementById(id).value);
-    localStorage.setItem("vinted_studio_cfg", JSON.stringify(cfg));
+    localStorage.setItem("vinted_studio_cfg_v2", JSON.stringify(cfg));
     log("✅ Configuration sauvegardée localement.");
   }
 
   function loadConfig() {
-    const raw = localStorage.getItem("vinted_studio_cfg");
+    const raw = localStorage.getItem("vinted_studio_cfg_v2");
     if (!raw) return;
     try {
       const cfg = JSON.parse(raw);
-      CONFIG_FIELDS.forEach(id => {
-        if (cfg[id] !== undefined) document.getElementById(id).value = cfg[id];
-      });
+      CONFIG_FIELDS.forEach(id => { if (cfg[id] !== undefined) document.getElementById(id).value = cfg[id]; });
     } catch (e) {}
   }
 
   function getKeyPool() {
     const pool = [];
     const providers = [
-      { name: "gemini", keysId: "keys_gemini", modelId: "model_gemini" },
+      { name: "groq", keysId: "keys_groq", modelId: "model_groq" },
+      { name: "openrouter", keysId: "keys_openrouter", modelId: "model_openrouter" },
       { name: "mistral", keysId: "keys_mistral", modelId: "model_mistral" },
-      { name: "grok", keysId: "keys_grok", modelId: "model_grok" },
-      { name: "openai", keysId: "keys_openai", modelId: "model_openai" }
+      { name: "cerebras", keysId: "keys_cerebras", modelId: "model_cerebras" },
+      { name: "gemini", keysId: "keys_gemini", modelId: "model_gemini" }
     ];
 
     providers.forEach(p => {
       const model = document.getElementById(p.modelId).value.trim();
       const lines = document.getElementById(p.keysId).value
-        .split("\n")
-        .map(k => k.trim())
-        .filter(k => k.length > 5);
+        .split("\n").map(k => k.trim()).filter(k => k.length > 5);
       lines.forEach((key, idx) => {
-        pool.push({
-          provider: p.name,
-          key,
-          model,
-          label: `${p.name.toUpperCase()} #${idx + 1}`,
-          cooldownUntil: 0
-        });
+        pool.push({ provider: p.name, key, model, label: `${p.name.toUpperCase()} #${idx + 1}`, cooldownUntil: 0 });
       });
     });
     return pool;
@@ -549,58 +329,73 @@
   function buildPrompt(photoCount) {
     const note = document.getElementById("custom_note").value.trim();
     const multiHint = photoCount > 1
-      ? `Tu reçois ${photoCount} photos du MÊME vêtement (ex: face, dos, étiquette, détails). Synthétise toutes ces vues en UNE SEULE annonce cohérente.`
+      ? `Tu reçois ${photoCount} photos du MÊME vêtement (face, dos, étiquette, détails). Synthétise-les en UNE SEULE annonce cohérente.`
       : "Analyse cette photo de vêtement.";
 
     return `Tu es un expert de la vente de vêtements de seconde main sur Vinted.
 ${multiHint} Génère une annonce complète, vendeuse et honnête en français.
-${note ? "Consigne supplémentaire du vendeur : " + note : ""}
+${note ? "Consigne supplémentaire : " + note : ""}
 
-Réponds UNIQUEMENT avec un objet JSON valide (sans balises markdown \`\`\`json) ayant exactement cette structure :
+Réponds UNIQUEMENT avec un objet JSON valide (sans balises markdown \`\`\`json) :
 {
   "titre": "Titre accrocheur optimisé recherche Vinted (Type + Marque + Couleur + Détail/Coupe)",
   "marque": "Marque détectée ou 'Sans marque / Non visible'",
   "taille": "Taille lisible sur étiquette ou 'Non visible'",
   "couleur": "Couleur(s) principale(s)",
-  "etat": "Très bon état / Bon état / Neuf sans étiquette (selon l'aspect visuel)",
+  "etat": "Très bon état / Bon état / Neuf sans étiquette",
   "prix_estime": "Ex: 12 €",
-  "description": "Description détaillée avec émojis sobres : présentation du vêtement, coupe, matière apparente, détails, état général, invitation à demander les mesures et mention d'envoi rapide.",
+  "description": "Description détaillée avec émojis sobres : présentation, coupe, matière apparente, détails, état général, invitation à demander les mesures et mention d'envoi rapide.",
   "hashtags": "#vinted #mode #vetement ..."
 }`;
   }
 
   async function callProviderAPI(slot, base64DataUrls, prompt) {
     if (slot.provider === "gemini") {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(slot.model)}:generateContent?key=${encodeURIComponent(slot.key)}`;
+      // Si la clé commence par AQ. ou Bearer-like, tester en header Authorization Bearer si ?key= échoue
       const parts = [{ text: prompt }];
       base64DataUrls.forEach(dataUrl => {
-        parts.push({
-          inline_data: {
-            mime_type: "image/jpeg",
-            data: dataUrl.split(",")[1]
-          }
-        });
+        parts.push({ inline_data: { mime_type: "image/jpeg", data: dataUrl.split(",")[1] } });
+      });
+      const payload = JSON.stringify({
+        contents: [{ parts }],
+        generationConfig: { temperature: 0.4, response_mime_type: "application/json" }
       });
 
-      const res = await fetch(url, {
+      const baseUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(slot.model)}:generateContent`;
+      let res = await fetch(`${baseUrl}?key=${encodeURIComponent(slot.key)}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ parts }],
-          generationConfig: {
-            temperature: 0.4,
-            response_mime_type: "application/json"
-          }
-        })
+        body: payload
       });
+
+      if (!res.ok && (res.status === 400 || res.status === 401 || res.status === 403)) {
+        res = await fetch(baseUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Authorization": `Bearer ${slot.key}` },
+          body: payload
+        });
+      }
+
       if (!res.ok) throw { status: res.status, message: await res.text() };
       const data = await res.json();
       return data.candidates[0].content.parts[0].text;
     }
 
-    let endpoint = "https://api.openai.com/v1/chat/completions";
-    if (slot.provider === "mistral") endpoint = "https://api.mistral.ai/v1/chat/completions";
-    if (slot.provider === "grok") endpoint = "https://api.x.ai/v1/chat/completions";
+    const endpoints = {
+      groq: "https://api.groq.com/openai/v1/chat/completions",
+      openrouter: "https://openrouter.ai/api/v1/chat/completions",
+      mistral: "https://api.mistral.ai/v1/chat/completions",
+      cerebras: "https://api.cerebras.ai/v1/chat/completions"
+    };
+
+    const headers = {
+      "Content-Type": "application/json",
+      "Authorization": `Bearer ${slot.key}`
+    };
+    if (slot.provider === "openrouter") {
+      headers["HTTP-Referer"] = window.location.origin;
+      headers["X-Title"] = "Vinted Batch Studio";
+    }
 
     const content = [{ type: "text", text: prompt }];
     base64DataUrls.forEach(dataUrl => {
@@ -612,20 +407,15 @@ Réponds UNIQUEMENT avec un objet JSON valide (sans balises markdown \`\`\`json)
       temperature: 0.4,
       messages: [{ role: "user", content }]
     };
-
-    if (slot.provider === "openai" || slot.provider === "mistral") {
+    if (slot.provider === "mistral" || slot.provider === "openrouter") {
       body.response_format = { type: "json_object" };
     }
 
-    const res = await fetch(endpoint, {
+    const res = await fetch(endpoints[slot.provider], {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${slot.key}`
-      },
+      headers,
       body: JSON.stringify(body)
     });
-
     if (!res.ok) throw { status: res.status, message: await res.text() };
     const data = await res.json();
     return data.choices[0].message.content;
@@ -633,11 +423,12 @@ Réponds UNIQUEMENT avec un objet JSON valide (sans balises markdown \`\`\`json)
 
   function parseAIJson(rawText) {
     const cleaned = rawText.replace(/```json/gi, "").replace(/```/g, "").trim();
-    return JSON.parse(cleaned);
+    const match = cleaned.match(/\{[\s\S]*\}/);
+    return JSON.parse(match ? match[0] : cleaned);
   }
 
   let lastSortedFiles = [];
-  let batchQueue = []; // Chaque élément est un tableau de File : [file1, file2...]
+  let batchQueue = [];
   let isRunning = false;
   let isPaused = false;
   let doneCount = 0;
@@ -646,9 +437,7 @@ Réponds UNIQUEMENT avec un objet JSON valide (sans balises markdown \`\`\`json)
 
   function buildBatchesFromFiles(files, groupSize) {
     const batches = [];
-    for (let i = 0; i < files.length; i += groupSize) {
-      batches.push(files.slice(i, i + groupSize));
-    }
+    for (let i = 0; i < files.length; i += groupSize) batches.push(files.slice(i, i + groupSize));
     return batches;
   }
 
@@ -660,35 +449,19 @@ Réponds UNIQUEMENT avec un objet JSON valide (sans balises markdown \`\`\`json)
   }
 
   function rebuildQueueFromLastSelection() {
-    if (isRunning || lastSortedFiles.length === 0) return;
-    applyGroupingToQueue(false);
+    if (!isRunning && lastSortedFiles.length > 0) applyGroupingToQueue(false);
   }
 
   function applyGroupingToQueue(showLog) {
     const groupSize = Math.max(1, parseInt(document.getElementById("photos_per_item").value || "1", 10));
     const allBatches = buildBatchesFromFiles(lastSortedFiles, groupSize);
-
     const existingNames = new Set();
-    savedItems.forEach(item => {
-      (item.filenames || []).forEach(fn => existingNames.add(fn));
-    });
-
-    const filtered = allBatches.filter(batch => {
-      const names = batch.map(f => f.webkitRelativePath || f.name);
-      return !names.some(n => existingNames.has(n));
-    });
-
+    savedItems.forEach(item => (item.filenames || []).forEach(fn => existingNames.add(fn)));
+    const filtered = allBatches.filter(batch => !batch.map(f => f.webkitRelativePath || f.name).some(n => existingNames.has(n)));
     batchQueue = filtered;
-    doneCount = 0;
-    errorCount = 0;
+    doneCount = 0; errorCount = 0;
     updateProgressUI();
-
-    const skippedBatches = allBatches.length - filtered.length;
-    if (showLog) {
-      log(`📁 ${lastSortedFiles.length} photos → ${allBatches.length} article(s) (${skippedBatches} déjà traités ignorés, ${filtered.length} prêts).`);
-    } else {
-      log(`🔁 Regroupement mis à jour (${groupSize} photo(s)/article) : ${filtered.length} article(s) en attente.`);
-    }
+    if (showLog) log(`📁 ${lastSortedFiles.length} photos → ${allBatches.length} article(s) (${allBatches.length - filtered.length} déjà traités, ${filtered.length} prêts).`);
     document.getElementById("btnStart").disabled = filtered.length === 0;
   }
 
@@ -703,45 +476,29 @@ Réponds UNIQUEMENT avec un objet JSON valide (sans balises markdown \`\`\`json)
         URL.revokeObjectURL(url);
         let { width, height } = img;
         if (width > maxDim || height > maxDim) {
-          if (width > height) {
-            height = Math.round((height * maxDim) / width);
-            width = maxDim;
-          } else {
-            width = Math.round((width * maxDim) / height);
-            height = maxDim;
-          }
+          if (width > height) { height = Math.round((height * maxDim) / width); width = maxDim; }
+          else { width = Math.round((width * maxDim) / height); height = maxDim; }
         }
         const canvas = document.createElement("canvas");
-        canvas.width = width;
-        canvas.height = height;
-        const ctx = canvas.getContext("2d");
-        ctx.drawImage(img, 0, 0, width, height);
-
+        canvas.width = width; canvas.height = height;
+        canvas.getContext("2d").drawImage(img, 0, 0, width, height);
         const fullBase64 = canvas.toDataURL("image/jpeg", quality);
 
         const thumbCanvas = document.createElement("canvas");
-        const tScale = 180 / Math.max(width, height);
-        thumbCanvas.width = Math.round(width * tScale);
-        thumbCanvas.height = Math.round(height * tScale);
+        const scale = 180 / Math.max(width, height);
+        thumbCanvas.width = Math.round(width * scale);
+        thumbCanvas.height = Math.round(height * scale);
         thumbCanvas.getContext("2d").drawImage(canvas, 0, 0, thumbCanvas.width, thumbCanvas.height);
-        const thumbBase64 = thumbCanvas.toDataURL("image/jpeg", 0.7);
-
-        resolve({ fullBase64, thumbBase64 });
+        resolve({ fullBase64, thumbBase64: thumbCanvas.toDataURL("image/jpeg", 0.7) });
       };
-      img.onerror = () => {
-        URL.revokeObjectURL(url);
-        reject(new Error("Image illisible"));
-      };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("Image illisible")); };
       img.src = url;
     });
   }
 
   async function processBatchWithPool(filesGroup, pool) {
     const compressed = [];
-    for (const f of filesGroup) {
-      compressed.push(await compressImageToJpeg(f));
-    }
-
+    for (const f of filesGroup) compressed.push(await compressImageToJpeg(f));
     const fullImages = compressed.map(c => c.fullBase64);
     const thumbs = compressed.map(c => c.thumbBase64);
     const filenames = filesGroup.map(f => f.webkitRelativePath || f.name);
@@ -751,32 +508,21 @@ Réponds UNIQUEMENT avec un objet JSON valide (sans balises markdown \`\`\`json)
     for (let attempt = 0; attempt < pool.length * 2; attempt++) {
       const now = Date.now();
       const available = pool.filter(s => s.cooldownUntil <= now);
-
       if (available.length === 0) {
-        const nextReady = Math.min(...pool.map(s => s.cooldownUntil));
-        const waitMs = Math.max(2000, nextReady - now + 500);
-        log(`⏳ Toutes les clés sont en pause quota. Attente ${(waitMs / 1000).toFixed(1)}s...`);
+        const waitMs = Math.max(2000, Math.min(...pool.map(s => s.cooldownUntil)) - now + 500);
+        log(`⏳ Toutes les clés sont en pause. Attente ${(waitMs / 1000).toFixed(1)}s...`);
         await sleep(waitMs);
         continue;
       }
 
-      let slot;
-      if (strategy === "round_robin") {
-        slot = available[roundRobinIndex % available.length];
-        roundRobinIndex++;
-      } else {
-        slot = available[0];
-      }
-
+      const slot = strategy === "round_robin" ? available[roundRobinIndex++ % available.length] : available[0];
       try {
         const rawResponse = await callProviderAPI(slot, fullImages, prompt);
         const parsed = parseAIJson(rawResponse);
-
         const fullDesc = `${parsed.description || ""}\n\n📏 Taille : ${parsed.taille || "Non précisée"}\n🏷️ Marque : ${parsed.marque || "Non précisée"}\n✨ État : ${parsed.etat || "Très bon état"}\n\n${parsed.hashtags || ""}`.trim();
 
         const record = normalizeRecord({
-          filenames,
-          thumbs,
+          filenames, thumbs,
           titre: parsed.titre || filenames[0],
           marque: parsed.marque || "",
           taille: parsed.taille || "",
@@ -787,45 +533,35 @@ Réponds UNIQUEMENT avec un objet JSON valide (sans balises markdown \`\`\`json)
           apiUsed: slot.label,
           createdAt: new Date().toISOString()
         });
-
         await saveItemToDB(record);
         savedItems.unshift(record);
         return record;
-
       } catch (err) {
         if (err.status === 429) {
           slot.cooldownUntil = Date.now() + 20000;
-          log(`⚠️ Quota 429 sur ${slot.label} → bascule sur une autre clé.`);
+          log(`⚠️ Quota 429 sur ${slot.label} → bascule.`);
         } else {
-          log(`❌ Erreur ${slot.label} (${err.status || "Réseau"}) : ${String(err.message || err).slice(0, 90)}`);
-          slot.cooldownUntil = Date.now() + 5000;
+          log(`❌ ${slot.label} (${err.status || "Réseau"}) : ${String(err.message || err).slice(0, 110)}`);
+          slot.cooldownUntil = Date.now() + 8000;
         }
       }
     }
-    throw new Error("Échec après essai de toutes les clés API.");
+    throw new Error("Échec après essai des clés disponibles.");
   }
 
   async function startQueue() {
     saveConfig();
     const pool = getKeyPool();
-    if (pool.length === 0) {
-      alert("Ajoute au moins une clé API (Gemini, Mistral, OpenAI ou Grok) avant de démarrer.");
-      return;
-    }
-
-    isRunning = true;
-    isPaused = false;
+    if (pool.length === 0) return alert("Ajoute au moins une clé API.");
+    isRunning = true; isPaused = false;
     document.getElementById("btnStart").disabled = true;
     document.getElementById("btnPause").disabled = false;
-    document.getElementById("photos_per_item").disabled = true;
-
     const delayMs = parseInt(document.getElementById("delay_ms").value || "1000", 10);
 
     while (batchQueue.length > 0 && !isPaused) {
       const currentBatch = batchQueue.shift();
       const labelName = currentBatch.map(f => f.webkitRelativePath || f.name).join(" + ");
-      log(`🔄 Analyse (${currentBatch.length} photo(s)) : ${labelName}...`);
-
+      log(`🔄 Analyse : ${labelName}...`);
       try {
         const res = await processBatchWithPool(currentBatch, pool);
         doneCount++;
@@ -834,82 +570,61 @@ Réponds UNIQUEMENT avec un objet JSON valide (sans balises markdown \`\`\`json)
         renderCards();
       } catch (e) {
         errorCount++;
-        log(`❌ Abandon pour ${labelName} : ${e.message}`);
+        log(`❌ Abandon ${labelName} : ${e.message}`);
       }
-
       updateProgressUI();
-      if (batchQueue.length > 0 && !isPaused && delayMs > 0) {
-        await sleep(delayMs);
-      }
+      if (batchQueue.length > 0 && !isPaused && delayMs > 0) await sleep(delayMs);
     }
 
     isRunning = false;
     document.getElementById("btnPause").disabled = true;
     document.getElementById("btnStart").disabled = batchQueue.length === 0;
-    document.getElementById("photos_per_item").disabled = false;
-    if (!isPaused) log("🎉 Traitement du lot terminé !");
+    if (!isPaused) log("🎉 Traitement terminé !");
   }
 
   function pauseQueue() {
     isPaused = true;
     document.getElementById("btnPause").disabled = true;
     document.getElementById("btnStart").disabled = false;
-    document.getElementById("photos_per_item").disabled = false;
-    log("⏸️ File d'attente mise en pause. Tu peux reprendre quand tu veux.");
+    log("⏸️ En pause.");
   }
 
   async function mergeWithNext(id) {
     const idx = savedItems.findIndex(i => i.id === id);
-    if (idx === -1 || idx >= savedItems.length - 1) {
-      alert("Aucune fiche suivante disponible pour fusionner.");
-      return;
-    }
-
-    const current = savedItems[idx];
-    const next = savedItems[idx + 1];
-
+    if (idx === -1 || idx >= savedItems.length - 1) return;
+    const current = savedItems[idx], next = savedItems[idx + 1];
     const merged = normalizeRecord({
       ...current,
       filenames: [...(current.filenames || []), ...(next.filenames || [])],
       thumbs: [...(current.thumbs || []), ...(next.thumbs || [])],
       description: `${current.description}\n\n--- Notes ajoutées ---\n${next.description}`
     });
-
     await saveItemToDB(merged);
     await deleteItemFromDB(next.id);
     savedItems[idx] = merged;
-    updateSavedStats();
-    renderCards();
-    log(`🔗 Fusion effectuée : "${merged.titre}" (${merged.thumbs.length} photos).`);
+    updateSavedStats(); renderCards();
   }
 
   function renderCards() {
     const query = document.getElementById("searchInput").value.toLowerCase().trim();
     const grid = document.getElementById("cardsGrid");
-
-    const filtered = savedItems.filter(item =>
-      !query ||
+    const filtered = savedItems.filter(item => !query ||
       (item.titre || "").toLowerCase().includes(query) ||
       (item.marque || "").toLowerCase().includes(query) ||
       (item.description || "").toLowerCase().includes(query) ||
       (item.filename || "").toLowerCase().includes(query)
     );
-
     grid.innerHTML = filtered.map((item, idx) => {
       const thumbs = item.thumbs && item.thumbs.length > 0 ? item.thumbs : [item.thumb];
       const isMulti = thumbs.length > 1;
       const canMergeNext = !query && idx < filtered.length - 1;
-
       return `
       <div class="item-card">
         <div class="item-header">
-          <div class="thumbs-strip ${isMulti ? "multi" : ""}">
-            ${thumbs.map(t => `<img class="item-thumb" src="${t}" alt="">`).join("")}
-          </div>
+          <div class="thumbs-strip ${isMulti ? "multi" : ""}">${thumbs.map(t => `<img class="item-thumb" src="${t}" alt="">`).join("")}</div>
           <div class="item-meta">
-            <div class="item-filename" title="${escapeHtml(item.filename)}">${escapeHtml(item.filename)}</div>
+            <div class="item-filename">${escapeHtml(item.filename)}</div>
             <div class="item-tags">
-              ${isMulti ? `<span class="tag multi">${thumbs.length} photos</span>` : ""}
               ${item.prix ? `<span class="tag price">${escapeHtml(item.prix)}</span>` : ""}
               ${item.taille ? `<span class="tag">Taille: ${escapeHtml(item.taille)}</span>` : ""}
               ${item.marque ? `<span class="tag">${escapeHtml(item.marque)}</span>` : ""}
@@ -924,53 +639,42 @@ Réponds UNIQUEMENT avec un objet JSON valide (sans balises markdown \`\`\`json)
         <div class="item-actions">
           <button onclick="copyAnnonce(${item.id}, this)">📋 Copier</button>
           <button class="secondary" onclick="copyTitle(${item.id}, this)">Titre</button>
-          ${canMergeNext ? `<button class="secondary" onclick="mergeWithNext(${item.id})" title="Fusionner avec la fiche suivante">🔗 Fusionner</button>` : ""}
+          ${canMergeNext ? `<button class="secondary" onclick="mergeWithNext(${item.id})">🔗 Fusionner</button>` : ""}
           <button class="danger" onclick="deleteItemFromDB(${item.id})">🗑️</button>
         </div>
-      </div>
-    `;
+      </div>`;
     }).join("");
   }
 
   async function updateField(id, field, value) {
     const item = savedItems.find(i => i.id === id);
-    if (!item) return;
-    item[field] = value;
-    await saveItemToDB(item);
+    if (item) { item[field] = value; await saveItemToDB(item); }
   }
 
   function copyAnnonce(id, btn) {
     const item = savedItems.find(i => i.id === id);
     if (!item) return;
-    const text = `${item.titre}\n\n${item.description}`;
-    navigator.clipboard.writeText(text);
-    const old = btn.innerText;
-    btn.innerText = "✅ Copié !";
-    setTimeout(() => btn.innerText = old, 1400);
+    navigator.clipboard.writeText(`${item.titre}\n\n${item.description}`);
+    const old = btn.innerText; btn.innerText = "✅ Copié !"; setTimeout(() => btn.innerText = old, 1400);
   }
 
   function copyTitle(id, btn) {
     const item = savedItems.find(i => i.id === id);
     if (!item) return;
     navigator.clipboard.writeText(item.titre);
-    const old = btn.innerText;
-    btn.innerText = "✅";
-    setTimeout(() => btn.innerText = old, 1200);
+    const old = btn.innerText; btn.innerText = "✅"; setTimeout(() => btn.innerText = old, 1200);
   }
 
   function exportCSV() {
-    if (savedItems.length === 0) return alert("Aucune annonce à exporter.");
+    if (!savedItems.length) return alert("Aucune annonce à exporter.");
     const headers = ["Fichiers", "Titre", "Marque", "Taille", "Couleur", "Etat", "Prix_Estime", "Description", "API"];
-    const rows = savedItems.slice().reverse().map(i => [
-      i.filename, i.titre, i.marque, i.taille, i.couleur, i.etat, i.prix, i.description, i.apiUsed
-    ].map(val => `"${String(val || "").replace(/"/g, '""')}"`).join(";"));
-
-    const csvContent = "\uFEFF" + [headers.join(";"), ...rows].join("\n");
-    downloadBlob(csvContent, `vinted_annonces_${dateStamp()}.csv`, "text/csv;charset=utf-8;");
+    const rows = savedItems.slice().reverse().map(i => [i.filename, i.titre, i.marque, i.taille, i.couleur, i.etat, i.prix, i.description, i.apiUsed]
+      .map(val => `"${String(val || "").replace(/"/g, '""')}"`).join(";"));
+    downloadBlob("\uFEFF" + [headers.join(";"), ...rows].join("\n"), `vinted_annonces_${dateStamp()}.csv`, "text/csv;charset=utf-8;");
   }
 
   function exportTXT() {
-    if (savedItems.length === 0) return alert("Aucune annonce à exporter.");
+    if (!savedItems.length) return alert("Aucune annonce à exporter.");
     const txt = savedItems.slice().reverse().map((i, idx) =>
       `==============================\n#${idx + 1} | FICHIERS : ${i.filename} | PRIX : ${i.prix}\nTITRE : ${i.titre}\n------------------------------\n${i.description}\n`
     ).join("\n");
@@ -982,8 +686,7 @@ Réponds UNIQUEMENT avec un objet JSON valide (sans balises markdown \`\`\`json)
     document.getElementById("statQueue").innerText = batchQueue.length;
     document.getElementById("statDone").innerText = doneCount;
     document.getElementById("statErr").innerText = errorCount;
-    const pct = total > 0 ? Math.round(((doneCount + errorCount) / total) * 100) : 0;
-    document.getElementById("progressBar").style.width = pct + "%";
+    document.getElementById("progressBar").style.width = (total > 0 ? Math.round(((doneCount + errorCount) / total) * 100) : 0) + "%";
   }
 
   function updateSavedStats() {
@@ -993,37 +696,19 @@ Réponds UNIQUEMENT avec un objet JSON valide (sans balises markdown \`\`\`json)
 
   function log(msg) {
     const box = document.getElementById("logBox");
-    const time = new Date().toLocaleTimeString();
-    box.innerHTML = `[${time}] ${escapeHtml(msg)}<br>` + box.innerHTML;
+    box.innerHTML = `[${new Date().toLocaleTimeString()}] ${escapeHtml(msg)}<br>` + box.innerHTML;
   }
 
   function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
   function dateStamp() { return new Date().toISOString().slice(0, 10); }
-  function escapeHtml(str) {
-    return String(str || "")
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
-  }
+  function escapeHtml(str) { return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
   function downloadBlob(content, filename, type) {
-    const blob = new Blob([content], { type });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = filename;
-    a.click();
-    URL.revokeObjectURL(url);
+    const blob = new Blob([content], { type }); const url = URL.createObjectURL(blob);
+    const a = document.createElement("a"); a.href = url; a.download = filename; a.click(); URL.revokeObjectURL(url);
   }
 
   loadConfig();
   initDB();
-
-  if ("serviceWorker" in navigator) {
-    window.addEventListener("load", () => {
-      navigator.serviceWorker.register("./sw.js").catch(() => {});
-    });
-  }
 </script>
 </body>
 </html>
