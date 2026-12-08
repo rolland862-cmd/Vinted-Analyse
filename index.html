@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Vinted Batch Studio — Appariement Précis & Export ZIP</title>
+  <title>Vinted Batch Studio — Estimation Prix, Dossiers & Export ZIP</title>
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#09b1ba" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
@@ -49,14 +49,14 @@
     .model-row input { flex: 1; margin-top: 0 !important; }
     .btn-mini { padding: 6px 9px !important; font-size: 0.75rem !important; white-space: nowrap; }
     .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-    button, .file-label {
+    button, .file-label, a.btn-link {
       background: var(--primary); color: #041314; border: none; border-radius: 8px;
       padding: 9px 14px; font-weight: 600; font-size: 0.86rem; cursor: pointer;
-      display: inline-flex; align-items: center; gap: 6px; transition: 0.15s;
+      display: inline-flex; align-items: center; gap: 6px; transition: 0.15s; text-decoration: none;
     }
-    button:hover, .file-label:hover { background: var(--primary-hover); }
+    button:hover, .file-label:hover, a.btn-link:hover { background: var(--primary-hover); }
     button:disabled { opacity: 0.45; cursor: not-allowed; }
-    button.secondary { background: #334155; color: var(--text); }
+    button.secondary, a.btn-link.secondary { background: #334155; color: var(--text); }
     button.warning { background: var(--warning); color: #041314; }
     button.danger { background: var(--danger); color: #fff; }
     button.success { background: var(--success); color: #041314; }
@@ -68,7 +68,7 @@
     .stats strong { color: var(--text); }
     .log-box {
       margin-top: 10px; font-family: monospace; font-size: 0.76rem; color: #cbd5e1;
-      background: #090d16; padding: 8px; border-radius: 6px; max-height: 130px; overflow-y: auto;
+      background: #090d16; padding: 8px; border-radius: 6px; max-height: 140px; overflow-y: auto;
     }
 
     .prep-list {
@@ -84,7 +84,7 @@
     .photo-slot {
       display: flex; flex-direction: column; align-items: center; gap: 4px;
       background: #162032; border: 1px solid var(--border); border-radius: 8px; padding: 5px;
-      width: 106px;
+      width: 112px;
     }
     .photo-slot.is-tag { border-color: var(--warning); background: rgba(245, 158, 11, 0.12); }
     .photo-slot img { width: 82px; height: 82px; object-fit: cover; border-radius: 6px; }
@@ -101,7 +101,7 @@
       justify-content: center; border-radius: 5px !important;
     }
     .role-btn.tag-active { background: var(--warning) !important; color: #041314 !important; }
-    .prep-controls { display: flex; flex-wrap: wrap; gap: 6px; }
+    .prep-controls { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 
     .toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; }
     .search-input { background: var(--card); border: 1px solid var(--border); color: var(--text); padding: 8px 12px; border-radius: 8px; min-width: 240px; }
@@ -127,21 +127,22 @@
     .item-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
     .tag { font-size: 0.72rem; background: #334155; padding: 2px 6px; border-radius: 4px; }
     .tag.price { background: rgba(16, 185, 129, 0.2); color: #34d399; font-weight: 700; }
+    .tag.new-state { background: rgba(16, 185, 129, 0.28); color: #6ee7b7; font-weight: 700; }
     .tag.api { background: rgba(9, 177, 186, 0.2); color: var(--primary); }
     .tag.tag-pill { background: rgba(245, 158, 11, 0.2); color: #fbbf24; }
     .item-body { padding: 12px; flex: 1; display: flex; flex-direction: column; gap: 8px; }
     .item-title-input { width: 100%; background: #0f172a; border: 1px solid var(--border); color: var(--text); font-weight: 600; padding: 6px 8px; border-radius: 6px; font-size: 0.9rem; }
     .item-desc-input { width: 100%; background: #0f172a; border: 1px solid var(--border); color: #e2e8f0; padding: 8px; border-radius: 6px; font-size: 0.82rem; min-height: 130px; resize: vertical; }
     .item-actions { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; padding: 10px 12px; border-top: 1px solid var(--border); background: #162032; }
-    .item-actions button, .item-actions label { padding: 6px 9px; font-size: 0.76rem; }
+    .item-actions button, .item-actions label, .item-actions a.btn-link { padding: 6px 9px; font-size: 0.76rem; }
   </style>
 </head>
 <body>
 <div class="container">
   <header>
-    <h1>👕 Vinted Batch Studio <span class="badge">Appariement Précis</span></h1>
+    <h1>👕 Vinted Batch Studio <span class="badge">SerpApi • Neuf/Occasion • ZIP</span></h1>
     <div class="btn-row">
-      <button class="warning" id="btnExportZip" onclick="exportZIP(this)">📦 Exporter ZIP (Annonces)</button>
+      <button class="warning" id="btnExportZip" onclick="exportZIP(this)">📦 Exporter ZIP (Dossiers)</button>
       <button class="success" onclick="exportCSV()">📊 Exporter CSV</button>
       <button class="secondary" onclick="exportTXT()">📄 Exporter TXT</button>
       <button class="danger" onclick="clearAllDB()">🗑️ Vider la base</button>
@@ -151,7 +152,7 @@
   <div class="grid-2">
     <div class="panel">
       <h2>
-        <span>1. Clés API & Auto-détection Modèles</span>
+        <span>1. Clés API & Recherche Prix Web</span>
         <div class="btn-row" style="margin-top:0;">
           <button class="secondary btn-mini" onclick="detectAllModels()">🔍 Détecter tous</button>
           <button class="secondary btn-mini" onclick="saveConfig()">💾 Sauvegarder</button>
@@ -208,6 +209,11 @@
           </div>
           <select id="list_gemini" style="display:none;margin-top:4px;" onchange="applySelectedModel('gemini', this.value)"></select>
         </div>
+
+        <div class="field" style="grid-column: 1 / -1;">
+          <label>Clé SerpApi (ou Serper — optionnel pour repères de prix web)</label>
+          <input id="key_serper" type="password" placeholder="Clé API SerpApi (recommandée) ou Serper">
+        </div>
       </div>
 
       <div class="api-grid" style="margin-top:6px;">
@@ -231,7 +237,8 @@
       <div class="api-grid">
         <div class="field">
           <label>Au démarrage de l'analyse</label>
-          <select id="auto_match_before_start">
+          <select id="auto_match_before_start" onchange="handleModeChange()">
+            <option value="subfolder">📁 1 annonce par sous-dossier</option>
             <option value="yes">🧩 Apparier vêtement + étiquette (tout ordre)</option>
             <option value="no">⚡ Utiliser directement les groupes préparés</option>
           </select>
@@ -269,7 +276,7 @@
         <div class="progress-bar-bg">
           <div class="progress-bar-fill" id="progressBar"></div>
         </div>
-        <div class="log-box" id="logBox">Prêt. Clique sur "Démarrer l'analyse" : l'appariement croise marque, couleur, type de pièce et proximité temporelle pour relier chaque étiquette au bon vêtement.</div>
+        <div class="log-box" id="logBox">Prêt. SerpApi est pris en charge pour croiser des repères de prix web lorsque marque/modèle sont détectés, tout en tenant compte du caractère neuf vs occasion.</div>
       </div>
     </div>
   </div>
@@ -394,22 +401,29 @@
     "keys_mistral", "model_mistral",
     "keys_cerebras", "model_cerebras",
     "keys_gemini", "model_gemini",
+    "key_serper",
     "strategy", "delay_ms", "auto_match_before_start", "custom_note"
   ];
 
   function saveConfig() {
     const cfg = {};
-    CONFIG_FIELDS.forEach(id => cfg[id] = document.getElementById(id).value);
-    localStorage.setItem("vinted_studio_cfg_v9", JSON.stringify(cfg));
+    CONFIG_FIELDS.forEach(id => {
+      const el = document.getElementById(id);
+      if (el) cfg[id] = el.value;
+    });
+    localStorage.setItem("vinted_studio_cfg_v12", JSON.stringify(cfg));
     log("✅ Configuration sauvegardée localement.");
   }
 
   function loadConfig() {
-    const raw = localStorage.getItem("vinted_studio_cfg_v9");
+    const raw = localStorage.getItem("vinted_studio_cfg_v12") || localStorage.getItem("vinted_studio_cfg_v11") || localStorage.getItem("vinted_studio_cfg_v10") || localStorage.getItem("vinted_studio_cfg_v9");
     if (!raw) return;
     try {
       const cfg = JSON.parse(raw);
-      CONFIG_FIELDS.forEach(id => { if (cfg[id] !== undefined) document.getElementById(id).value = cfg[id]; });
+      CONFIG_FIELDS.forEach(id => {
+        const el = document.getElementById(id);
+        if (el && cfg[id] !== undefined) el.value = cfg[id];
+      });
     } catch (e) {}
   }
 
@@ -519,27 +533,72 @@
     return pool;
   }
 
-  function buildListingPrompt(photoEntries) {
+  async function fetchWebPriceHints(queryText) {
+    const apiKey = (document.getElementById("key_serper")?.value || "").trim();
+    const cleanQuery = String(queryText || "").trim();
+    if (!apiKey || cleanQuery.length < 3) return "";
+
+    try {
+      // Détection automatique : clé hexadécimale longue (64 chars) => SerpApi, sinon Serper
+      const isSerpApi = /^[a-f0-9]{40,}$/i.test(apiKey);
+      if (isSerpApi) {
+        const q = encodeURIComponent(`${cleanQuery} vinted prix`);
+        const url = `https://serpapi.com/search.json?engine=google&q=${q}&gl=fr&hl=fr&num=4&api_key=${encodeURIComponent(apiKey)}`;
+        const res = await fetch(url);
+        if (!res.ok) return "";
+        const data = await res.json();
+        return (data.organic_results || [])
+          .slice(0, 4)
+          .map(r => `- ${r.title || ""} : ${r.snippet || ""}`)
+          .join("\n");
+      }
+
+      const res = await fetch("https://google.serper.dev/search", {
+        method: "POST",
+        headers: { "X-API-KEY": apiKey, "Content-Type": "application/json" },
+        body: JSON.stringify({ q: `${cleanQuery} vinted prix`, gl: "fr", hl: "fr", num: 4 })
+      });
+      if (!res.ok) return "";
+      const data = await res.json();
+      return (data.organic || [])
+        .slice(0, 4)
+        .map(r => `- ${r.title || ""} : ${r.snippet || ""}`)
+        .join("\n");
+    } catch (_) {
+      return "";
+    }
+  }
+
+  function buildListingPrompt(photoEntries, folderLabel = "", webHints = "") {
     const note = document.getElementById("custom_note").value.trim();
     const lines = photoEntries.map((p, idx) =>
-      `- Image ${idx + 1} (${p.filename}) : ${p.role === "tag" ? "ÉTIQUETTE (marque, taille, composition, entretien)" : "VUE DU VÊTEMENT (coupe, couleur, état, détails)"}`
+      `- Image ${idx + 1} (${p.filename}) : ${p.role === "tag" ? "ÉTIQUETTE (marque, taille, composition, entretien ou étiquette magasin)" : "VUE DU VÊTEMENT (coupe, couleur, état, détails)"}`
     ).join("\n");
 
-    return `Tu es un expert de la vente de vêtements de seconde main sur Vinted.
-Analyse les ${photoEntries.length} photo(s) suivantes appartenant au MÊME article :
+    const hintsBlock = webHints
+      ? `\nIndices de prix observés sur le web (à pondérer selon l'état réel de l'article) :\n${webHints}\n`
+      : "";
+
+    return `Tu es un expert de la vente de vêtements et chaussures de seconde main sur Vinted.
+Analyse les ${photoEntries.length} photo(s) suivantes appartenant au MÊME article${folderLabel ? ` (dossier : ${folderLabel})` : ""} :
 ${lines}
 
-Utilise en priorité les photos marquées ÉTIQUETTE pour déterminer la marque exacte, la taille, la matière et les détails d'entretien, et croise avec les photos du vêtement pour l'état et la coupe.
-${note ? "Consigne supplémentaire : " + note : ""}
+Règles d'estimation du prix (logique type recherche visuelle + état neuf vs occasion) :
+1. Vérifie d'abord si l'article semble NEUF (étiquette cartonnée d'origine / étiquette prix / promo magasin, ou état manifestement jamais porté) vs OCCASION.
+2. Si l'article est NEUF avec étiquette, positionne le prix plus haut qu'un article d'occasion tout en restant compétitif sur Vinted (et si un prix d'origine ou une remise est visible sur l'étiquette, tiens-en compte).
+3. Si l'article est d'OCCASION, estime un prix réaliste de seconde main sur Vinted selon la marque (ex: grande distribution vs marque recherchée), le type de pièce et l'état visible.
+${hintsBlock}${note ? "\nConsigne supplémentaire : " + note : ""}
 
 Réponds UNIQUEMENT avec un objet JSON valide (sans balises markdown \`\`\`json) :
 {
-  "titre": "Titre accrocheur optimisé recherche Vinted (Type + Marque + Couleur + Détail/Coupe)",
+  "titre": "Titre accrocheur optimisé recherche Vinted (Type + Marque + Couleur + Taille/Détail)",
   "marque": "Marque détectée ou 'Sans marque / Non visible'",
   "taille": "Taille lisible sur étiquette ou 'Non visible'",
   "couleur": "Couleur(s) principale(s)",
-  "etat": "Très bon état / Bon état / Neuf sans étiquette",
-  "prix_estime": "Ex: 12 €",
+  "etat": "Neuf avec étiquette / Neuf sans étiquette / Très bon état / Bon état",
+  "est_neuf": true ou false,
+  "prix_estime": "Ex: 14 €",
+  "justification_prix": "Courte justification en 1 phrase (neuf/occasion, marque, état)",
   "description": "Description détaillée avec émojis sobres : présentation, coupe, matière apparente, détails, état général, invitation à demander les mesures et mention d'envoi rapide.",
   "hashtags": "#vinted #mode #vetement ..."
 }`;
@@ -613,15 +672,25 @@ Réponds UNIQUEMENT avec un objet JSON valide (sans balises markdown \`\`\`json)
   let errorCount = 0;
   let roundRobinIndex = 0;
 
+  function getSubfolderKey(relOrName) {
+    const parts = String(relOrName || "").split("/").filter(Boolean);
+    if (parts.length >= 3) {
+      return parts.slice(1, -1).join("/");
+    }
+    return "";
+  }
+
   function makeEntry(file, role = "garment") {
     const filename = file.webkitRelativePath || file.name;
     sessionFullResMap.set(filename, file);
+    const subfolder = getSubfolderKey(filename);
     return {
       file,
       filename,
+      subfolder,
       lastModified: file.lastModified || 0,
       role,
-      summary: "",
+      summary: subfolder ? `[${subfolder}]` : "",
       brand: "",
       garmentType: "",
       color: "",
@@ -631,12 +700,49 @@ Réponds UNIQUEMENT avec un objet JSON valide (sans balises markdown \`\`\`json)
     };
   }
 
-  function buildInitialBatchesFromFiles(files) {
+  function buildBatchesFromFiles(files, mode = "subfolder") {
     if (files.length === 0) return [];
     const existingNames = new Set();
     savedItems.forEach(item => (item.filenames || []).forEach(fn => existingNames.add(fn)));
     const freshFiles = files.filter(f => !existingNames.has(f.webkitRelativePath || f.name));
-    return freshFiles.map(f => ({ entries: [makeEntry(f, "garment")] }));
+    const entries = freshFiles.map(f => makeEntry(f, "garment"));
+
+    if (mode === "subfolder") {
+      const groupsMap = new Map();
+      const standalone = [];
+
+      for (const entry of entries) {
+        if (entry.subfolder) {
+          if (!groupsMap.has(entry.subfolder)) {
+            groupsMap.set(entry.subfolder, { folderName: entry.subfolder, entries: [] });
+          }
+          const grp = groupsMap.get(entry.subfolder);
+          entry.role = grp.entries.length === 0 ? "garment" : "tag";
+          grp.entries.push(entry);
+        } else {
+          standalone.push({ folderName: "", entries: [entry] });
+        }
+      }
+
+      return [...Array.from(groupsMap.values()), ...standalone];
+    }
+
+    return entries.map(e => ({ folderName: "", entries: [e] }));
+  }
+
+  function handleModeChange() {
+    saveConfig();
+    if (isRunning || isMatchingTags || lastSortedFiles.length === 0) return;
+    const mode = document.getElementById("auto_match_before_start").value;
+    batchQueue = buildBatchesFromFiles(lastSortedFiles, mode);
+    updateProgressUI();
+    renderPrepAtelier();
+    if (mode === "subfolder") {
+      const folderCount = batchQueue.filter(b => b.folderName).length;
+      log(`📁 Mode "1 annonce par sous-dossier" actif : ${batchQueue.length} lot(s) préparé(s) (${folderCount} sous-dossier(s)).`);
+    } else {
+      log(`🧩 Mode "${mode === "yes" ? "Apparier vêtement + étiquette (tout ordre)" : "Groupes préparés"}" : ${batchQueue.length} élément(s) en attente.`);
+    }
   }
 
   function handleFilesSelected(fileList) {
@@ -644,14 +750,16 @@ Réponds UNIQUEMENT avec un objet JSON valide (sans balises markdown \`\`\`json)
     images.sort((a, b) => (a.webkitRelativePath || a.name).localeCompare(b.webkitRelativePath || b.name));
     images.forEach(f => sessionFullResMap.set(f.webkitRelativePath || f.name, f));
     lastSortedFiles = images;
-    batchQueue = buildInitialBatchesFromFiles(lastSortedFiles);
+    const mode = document.getElementById("auto_match_before_start").value;
+    batchQueue = buildBatchesFromFiles(lastSortedFiles, mode);
     doneCount = 0; errorCount = 0;
     updateProgressUI();
     renderPrepAtelier();
     const hasItems = batchQueue.length > 0;
     document.getElementById("btnStart").disabled = !hasItems;
     document.getElementById("btnMatchTags").disabled = !hasItems;
-    log(`📁 ${lastSortedFiles.length} photo(s) chargée(s). Clique sur "Démarrer l'analyse".`);
+    const folderCount = batchQueue.filter(b => b.folderName).length;
+    log(`📁 ${lastSortedFiles.length} photo(s) chargée(s) → ${batchQueue.length} lot(s)${folderCount ? ` (${folderCount} sous-dossier(s))` : ""}.`);
   }
 
   document.getElementById("folderInput").addEventListener("change", (e) => handleFilesSelected(e.target.files));
@@ -660,7 +768,7 @@ Réponds UNIQUEMENT avec un objet JSON valide (sans balises markdown \`\`\`json)
   async function inspectPhotoAttributes(entry, pool) {
     const comp = await compressImageToJpeg(entry.file, 768, 0.75);
     const prompt = `Analyse cette photo prise dans le cadre d'une vente de vêtements ou chaussures d'occasion.
-Dis si c'est une photo d'ÉTIQUETTE (marque, taille, composition, lavage) ou une photo de VÊTEMENT / CHAUSSURE / DÉTAIL.
+Dis si c'est une photo d'ÉTIQUETTE (marque, taille, composition, lavage ou étiquette prix/magasin) ou une photo de VÊTEMENT / CHAUSSURE / DÉTAIL.
 Indique séparément :
 - la marque visible (si lisible sur le vêtement ou l'étiquette),
 - le type de pièce (polo, pull, veste, chemise, jean, chaussures, etc.),
@@ -784,14 +892,14 @@ Réponds UNIQUEMENT avec un JSON valide :
           tagEntries.push(entry);
         } else {
           entry.role = "garment";
-          garmentBatches.push({ entries: [entry] });
+          garmentBatches.push({ folderName: entry.subfolder || "", entries: [entry] });
         }
       }
 
       if (garmentBatches.length === 0 && tagEntries.length > 0) {
         const first = tagEntries.shift();
         first.role = "garment";
-        garmentBatches.push({ entries: [first] });
+        garmentBatches.push({ folderName: first.subfolder || "", entries: [first] });
       }
 
       let matchedCount = 0;
@@ -811,7 +919,7 @@ Réponds UNIQUEMENT avec un JSON valide :
           matchedCount++;
           log(`🏷️ "${tag.filename}" (${tag.summary}) → reliée à "${garmentBatches[bestIdx].entries[0].filename}" (${garmentBatches[bestIdx].entries[0].summary}, score ${bestScore}).`);
         } else {
-          garmentBatches.push({ entries: [tag] });
+          garmentBatches.push({ folderName: tag.subfolder || "", entries: [tag] });
           log(`⚠️ "${tag.filename}" (${tag.summary}, couleur: ${tag.color || "?"}) laissée séparée (aucun vêtement compatible, score ${bestScore}).`);
         }
       }
@@ -858,7 +966,7 @@ Réponds UNIQUEMENT avec un JSON valide :
     if (!batch || batch.entries.length <= 1) return;
     const popped = batch.entries.pop();
     popped.role = "garment";
-    batchQueue.splice(batchIdx + 1, 0, { entries: [popped] });
+    batchQueue.splice(batchIdx + 1, 0, { folderName: popped.subfolder || "", entries: [popped] });
     updateProgressUI();
     renderPrepAtelier();
   }
@@ -877,7 +985,7 @@ Réponds UNIQUEMENT avec un JSON valide :
 
     list.innerHTML = batchQueue.map((batch, bIdx) => {
       const targetOptions = batchQueue
-        .map((b, i) => i !== bIdx ? `<option value="${i}">→ Lier à #${i + 1} (${escapeHtml((b.entries[0]?.summary || b.entries[0]?.filename || "").slice(0, 16))})</option>` : "")
+        .map((b, i) => i !== bIdx ? `<option value="${i}">→ Lier à #${i + 1} (${escapeHtml((b.folderName || b.entries[0]?.summary || b.entries[0]?.filename || "").slice(0, 18))})</option>` : "")
         .join("");
 
       return `
@@ -885,11 +993,13 @@ Réponds UNIQUEMENT avec un JSON valide :
         <div class="prep-photos">
           ${batch.entries.map((entry, eIdx) => {
             const isTag = entry.role === "tag";
+            const metaLine = [entry.color, entry.brand].filter(Boolean).join(" • ");
             return `
               <div class="photo-slot ${isTag ? "is-tag" : ""}">
                 <img src="${entry.previewUrl}" alt="">
                 <div class="fname" title="${escapeHtml(entry.filename)}">${escapeHtml(entry.filename)}</div>
                 ${entry.summary ? `<div class="hint" title="${escapeHtml(entry.summary)}">${escapeHtml(entry.summary)}</div>` : ""}
+                ${metaLine ? `<div class="hint" title="${escapeHtml(metaLine)}">${escapeHtml(metaLine)}</div>` : ""}
                 <button type="button" class="role-btn ${isTag ? "tag-active secondary" : "secondary"}" onclick="togglePhotoRole(${bIdx}, ${eIdx})">
                   ${isTag ? "🏷️ Étiquette" : "👕 Vêtement"}
                 </button>
@@ -905,6 +1015,7 @@ Réponds UNIQUEMENT avec un JSON valide :
         </div>
         <div class="prep-controls">
           <span class="tag">#${bIdx + 1}</span>
+          ${batch.folderName ? `<span class="tag tag-pill">📁 ${escapeHtml(batch.folderName)}</span>` : ""}
           ${batch.entries.length > 1 ? `<button type="button" class="secondary btn-mini" onclick="splitBatchLastPhoto(${bIdx})">✂️ Séparer dernière</button>` : ""}
         </div>
       </div>
@@ -947,7 +1058,9 @@ Réponds UNIQUEMENT avec un JSON valide :
       entriesWithData.push({ ...e, ...comp });
     }
 
-    const prompt = buildListingPrompt(entriesWithData);
+    const hintQuery = [batchObj.entries[0]?.brand, batchObj.entries[0]?.garmentType, batchObj.folderName].filter(Boolean).join(" ");
+    const webHints = await fetchWebPriceHints(hintQuery);
+    const prompt = buildListingPrompt(entriesWithData, batchObj.folderName || "", webHints);
     const strategy = document.getElementById("strategy").value;
 
     for (let attempt = 0; attempt < pool.length * 2; attempt++) {
@@ -964,18 +1077,22 @@ Réponds UNIQUEMENT avec un JSON valide :
       try {
         const rawResponse = await callProviderAPI(slot, entriesWithData, prompt, true);
         const parsed = parseAIJson(rawResponse);
-        const fullDesc = `${parsed.description || ""}\n\n📏 Taille : ${parsed.taille || "Non précisée"}\n🏷️ Marque : ${parsed.marque || "Non précisée"}\n✨ État : ${parsed.etat || "Très bon état"}\n\n${parsed.hashtags || ""}`.trim();
+        const priceNoteLine = parsed.justification_prix ? `\n💶 Repère prix : ${parsed.justification_prix}` : "";
+        const fullDesc = `${parsed.description || ""}\n\n📏 Taille : ${parsed.taille || "Non précisée"}\n🏷️ Marque : ${parsed.marque || "Non précisée"}\n✨ État : ${parsed.etat || "Très bon état"}${priceNoteLine}\n\n${parsed.hashtags || ""}`.trim();
 
         const record = normalizeRecord({
           filenames: entriesWithData.map(x => x.filename),
           thumbs: entriesWithData.map(x => x.thumbBase64),
           roles: entriesWithData.map(x => x.role),
-          titre: parsed.titre || entriesWithData[0].filename,
+          sourceFolder: batchObj.folderName || "",
+          titre: parsed.titre || batchObj.folderName || entriesWithData[0].filename,
           marque: parsed.marque || "",
           taille: parsed.taille || "",
           couleur: parsed.couleur || "",
           etat: parsed.etat || "",
+          isNew: Boolean(parsed.est_neuf) || /neuf/i.test(String(parsed.etat || "")),
           prix: parsed.prix_estime || "",
+          priceReason: parsed.justification_prix || "",
           description: fullDesc,
           apiUsed: `${slot.label} (${slot.model})`,
           createdAt: new Date().toISOString()
@@ -1018,9 +1135,10 @@ Réponds UNIQUEMENT avec un JSON valide :
     }
 
     const updatedPool = getKeyPool();
-    const shouldMatchFirst = document.getElementById("auto_match_before_start").value === "yes";
-    const alreadyInspected = batchQueue.some(b => b.entries.some(e => e.summary));
-    if (shouldMatchFirst && !alreadyInspected && batchQueue.length > 1 && !isPaused) {
+    const startMode = document.getElementById("auto_match_before_start").value;
+    const alreadyInspected = batchQueue.some(b => b.entries.some(e => e.brand || e.color || (e.summary && !e.summary.startsWith("["))));
+
+    if (startMode === "yes" && !alreadyInspected && batchQueue.length > 1 && !isPaused) {
       await matchTagsAcrossAllPhotos(updatedPool);
     }
 
@@ -1030,12 +1148,13 @@ Réponds UNIQUEMENT avec un JSON valide :
       const currentBatch = batchQueue.shift();
       updateProgressUI();
       renderPrepAtelier();
-      const labelName = currentBatch.entries.map(e => `${e.filename}[${e.role === "tag" ? "🏷️" : "👕"}]`).join(" + ");
+      const folderPrefix = currentBatch.folderName ? `📁[${currentBatch.folderName}] ` : "";
+      const labelName = folderPrefix + currentBatch.entries.map(e => `${e.filename}[${e.role === "tag" ? "🏷️" : "👕"}]`).join(" + ");
       log(`🔄 Analyse : ${labelName}...`);
       try {
         const res = await processBatchWithPool(currentBatch, updatedPool);
         doneCount++;
-        log(`✅ [${res.apiUsed}] ${res.titre} (${res.thumbs.length} photo(s))`);
+        log(`✅ [${res.apiUsed}] ${res.titre} (${res.prix || "—"} • ${res.etat || ""})`);
         updateSavedStats();
         renderCards();
       } catch (e) {
@@ -1092,16 +1211,19 @@ Réponds UNIQUEMENT avec un JSON valide :
 Titre actuel : ${item.titre}
 Marque actuelle : ${item.marque}
 Taille actuelle : ${item.taille}
+État actuel : ${item.etat}
 
-Lis l'étiquette (marque, taille, matière, entretien) et mets à jour les informations de l'annonce en français.
+Lis l'étiquette (marque, taille, matière, entretien ou étiquette neuf/prix) et mets à jour les informations et le prix estimé Vinted (en tenant compte si l'article est neuf ou d'occasion).
 Réponds UNIQUEMENT avec un objet JSON valide :
 {
   "titre": "Titre mis à jour avec marque/taille si pertinent",
   "marque": "Marque sur étiquette",
   "taille": "Taille sur étiquette",
   "couleur": "${escapeJsonString(item.couleur)}",
-  "etat": "${escapeJsonString(item.etat)}",
-  "prix_estime": "${escapeJsonString(item.prix)}",
+  "etat": "État mis à jour (Neuf avec étiquette / Neuf sans étiquette / Très bon état / Bon état)",
+  "est_neuf": true ou false,
+  "prix_estime": "Prix estimé ex: 12 €",
+  "justification_prix": "Courte justification",
   "description": "Description mise à jour intégrant la taille, la marque et les infos d'étiquette",
   "hashtags": "#vinted #mode"
 }`;
@@ -1113,8 +1235,12 @@ Réponds UNIQUEMENT avec un objet JSON valide :
       item.titre = parsed.titre || item.titre;
       item.marque = parsed.marque || item.marque;
       item.taille = parsed.taille || item.taille;
-      item.description = `${parsed.description || item.description}\n\n📏 Taille : ${item.taille || "Non précisée"}\n🏷️ Marque : ${item.marque || "Non précisée"}\n\n${parsed.hashtags || ""}`.trim();
-      log(`✅ Étiquette reliée et fiche mise à jour (${item.marque} • Taille ${item.taille}).`);
+      item.etat = parsed.etat || item.etat;
+      item.isNew = Boolean(parsed.est_neuf) || /neuf/i.test(String(item.etat || ""));
+      if (parsed.prix_estime) item.prix = parsed.prix_estime;
+      if (parsed.justification_prix) item.priceReason = parsed.justification_prix;
+      item.description = `${parsed.description || item.description}\n\n📏 Taille : ${item.taille || "Non précisée"}\n🏷️ Marque : ${item.marque || "Non précisée"}\n✨ État : ${item.etat || "Très bon état"}\n\n${parsed.hashtags || ""}`.trim();
+      log(`✅ Étiquette reliée et fiche mise à jour (${item.marque} • ${item.etat} • ${item.prix || "—"}).`);
     } catch (err) {
       log(`⚠️ Étiquette ajoutée à la fiche, mais mise à jour IA impossible : ${String(err.message || err).slice(0, 90)}`);
     }
@@ -1123,12 +1249,21 @@ Réponds UNIQUEMENT avec un objet JSON valide :
     renderCards();
   });
 
+  function buildVintedSearchUrl(item) {
+    const parts = [item.marque, item.titre, item.taille]
+      .map(s => String(s || "").trim())
+      .filter(s => s && !/^sans marque/i.test(s) && !/^non visible/i.test(s));
+    const q = encodeURIComponent(parts.slice(0, 3).join(" "));
+    return `https://www.vinted.fr/catalog?search_text=${q}`;
+  }
+
   function renderCards() {
     const query = document.getElementById("searchInput").value.toLowerCase().trim();
     const grid = document.getElementById("cardsGrid");
     const filtered = savedItems.filter(item => !query ||
       (item.titre || "").toLowerCase().includes(query) ||
       (item.marque || "").toLowerCase().includes(query) ||
+      (item.sourceFolder || "").toLowerCase().includes(query) ||
       (item.description || "").toLowerCase().includes(query) ||
       (item.filename || "").toLowerCase().includes(query)
     );
@@ -1138,6 +1273,9 @@ Réponds UNIQUEMENT avec un objet JSON valide :
       const filenames = item.filenames || [];
       const tagCount = roles.filter(r => r === "tag").length;
       const isMulti = thumbs.length > 1;
+      const isNewItem = Boolean(item.isNew) || /neuf/i.test(String(item.etat || ""));
+      const vintedUrl = buildVintedSearchUrl(item);
+
       return `
       <div class="item-card">
         <div class="item-header">
@@ -1155,13 +1293,16 @@ Réponds UNIQUEMENT avec un objet JSON valide :
           <div class="item-meta">
             <div class="item-filename">${escapeHtml(item.filename)}</div>
             <div class="item-tags">
+              ${item.sourceFolder ? `<span class="tag">📁 ${escapeHtml(item.sourceFolder)}</span>` : ""}
               ${thumbs.length > 1 ? `<span class="tag tag-pill">${thumbs.length} photos reliées</span>` : ""}
               ${tagCount > 0 ? `<span class="tag tag-pill">🏷️ ${tagCount} étiquette(s)</span>` : ""}
-              ${item.prix ? `<span class="tag price">${escapeHtml(item.prix)}</span>` : ""}
+              ${isNewItem ? `<span class="tag new-state">✨ ${escapeHtml(item.etat || "Neuf")}</span>` : (item.etat ? `<span class="tag">${escapeHtml(item.etat)}</span>` : "")}
+              ${item.prix ? `<span class="tag price">~${escapeHtml(item.prix)}</span>` : ""}
               ${item.taille ? `<span class="tag">Taille: ${escapeHtml(item.taille)}</span>` : ""}
               ${item.marque ? `<span class="tag">${escapeHtml(item.marque)}</span>` : ""}
               <span class="tag api">${escapeHtml(item.apiUsed || "")}</span>
             </div>
+            ${item.priceReason ? `<div class="item-filename" style="margin-top:4px;color:#cbd5e1;">${escapeHtml(item.priceReason)}</div>` : ""}
           </div>
         </div>
         <div class="item-body">
@@ -1170,7 +1311,7 @@ Réponds UNIQUEMENT avec un objet JSON valide :
         </div>
         <div class="item-actions">
           <button onclick="copyAnnonce(${item.id}, this)">📋 Copier</button>
-          <button class="secondary" onclick="copyTitle(${item.id}, this)">Titre</button>
+          <a class="btn-link secondary" href="${vintedUrl}" target="_blank" rel="noopener noreferrer">🔍 Vinted</a>
           <button class="secondary" onclick="triggerAttachTag(${item.id})">🏷️ Étiquette</button>
           <button class="danger" onclick="deleteItemFromDB(${item.id})">🗑️</button>
         </div>
@@ -1188,13 +1329,6 @@ Réponds UNIQUEMENT avec un objet JSON valide :
     if (!item) return;
     navigator.clipboard.writeText(`${item.titre}\n\n${item.description}`);
     const old = btn.innerText; btn.innerText = "✅ Copié !"; setTimeout(() => btn.innerText = old, 1400);
-  }
-
-  function copyTitle(id, btn) {
-    const item = savedItems.find(i => i.id === id);
-    if (!item) return;
-    navigator.clipboard.writeText(item.titre);
-    const old = btn.innerText; btn.innerText = "✅"; setTimeout(() => btn.innerText = old, 1200);
   }
 
   function sanitizeFolderName(name, fallback) {
@@ -1218,14 +1352,14 @@ Réponds UNIQUEMENT avec un objet JSON valide :
   }
 
   async function exportZIP(btn) {
-    if (!savedItems.length) return alert("Aucune annonce générée à exporter.");
+    if (!savedItems.length) return alert("Aucune annonce à exporter.");
     if (typeof JSZip === "undefined") {
       return alert("La bibliothèque JSZip n'a pas pu se charger (vérifie la connexion Internet).");
     }
 
     const oldText = btn ? btn.innerText : "";
     if (btn) { btn.disabled = true; btn.innerText = "⏳ Création du ZIP..."; }
-    log(`📦 Préparation de l'archive ZIP (${savedItems.length} annonce(s) générée(s))...`);
+    log(`📦 Préparation de l'archive ZIP (${savedItems.length} dossier(s) d'annonces)...`);
 
     try {
       const zip = new JSZip();
@@ -1234,19 +1368,21 @@ Réponds UNIQUEMENT avec un objet JSON valide :
       for (let idx = 0; idx < ordered.length; idx++) {
         const item = ordered[idx];
         const num = String(idx + 1).padStart(2, "0");
-        const folderSlug = sanitizeFolderName(item.titre, `annonce_${num}`);
+        const folderSlug = sanitizeFolderName(item.titre || item.sourceFolder, `article_${num}`);
         const folder = zip.folder(`${num}_${folderSlug}`);
 
         const textContent = [
           `TITRE : ${item.titre || ""}`,
+          `DOSSIER SOURCE : ${item.sourceFolder || "Non précisé"}`,
           `MARQUE : ${item.marque || "Non précisée"}`,
           `TAILLE : ${item.taille || "Non précisée"}`,
           `COULEUR : ${item.couleur || "Non précisée"}`,
           `ETAT : ${item.etat || "Très bon état"}`,
           `PRIX ESTIME : ${item.prix || "Non précisé"}`,
+          item.priceReason ? `REPERE PRIX : ${item.priceReason}` : "",
           `----------------------------------------`,
           item.description || ""
-        ].join("\n");
+        ].filter(Boolean).join("\n");
 
         folder.file("annonce.txt", textContent);
 
@@ -1273,8 +1409,8 @@ Réponds UNIQUEMENT avec un objet JSON valide :
       }
 
       const zipBlob = await zip.generateAsync({ type: "blob" });
-      downloadBlob(zipBlob, `vinted_annonces_generees_${dateStamp()}.zip`, "application/zip");
-      log(`✅ Archive ZIP téléchargée (${ordered.length} dossier(s) d'annonces avec texte + photos).`);
+      downloadBlob(zipBlob, `vinted_annonces_triees_${dateStamp()}.zip`, "application/zip");
+      log(`✅ Archive ZIP téléchargée avec ${ordered.length} dossier(s) (texte + photos).`);
     } catch (e) {
       log(`❌ Erreur export ZIP : ${e.message}`);
     } finally {
@@ -1284,8 +1420,8 @@ Réponds UNIQUEMENT avec un objet JSON valide :
 
   function exportCSV() {
     if (!savedItems.length) return alert("Aucune annonce à exporter.");
-    const headers = ["Fichiers", "Titre", "Marque", "Taille", "Couleur", "Etat", "Prix_Estime", "Description", "API"];
-    const rows = savedItems.slice().reverse().map(i => [i.filename, i.titre, i.marque, i.taille, i.couleur, i.etat, i.prix, i.description, i.apiUsed]
+    const headers = ["Fichiers", "Dossier_Source", "Titre", "Marque", "Taille", "Couleur", "Etat", "Prix_Estime", "Repere_Prix", "Description", "API"];
+    const rows = savedItems.slice().reverse().map(i => [i.filename, i.sourceFolder, i.titre, i.marque, i.taille, i.couleur, i.etat, i.prix, i.priceReason, i.description, i.apiUsed]
       .map(val => `"${String(val || "").replace(/"/g, '""')}"`).join(";"));
     downloadBlob("\uFEFF" + [headers.join(";"), ...rows].join("\n"), `vinted_annonces_${dateStamp()}.csv`, "text/csv;charset=utf-8;");
   }
@@ -1293,7 +1429,7 @@ Réponds UNIQUEMENT avec un objet JSON valide :
   function exportTXT() {
     if (!savedItems.length) return alert("Aucune annonce à exporter.");
     const txt = savedItems.slice().reverse().map((i, idx) =>
-      `==============================\n#${idx + 1} | FICHIERS : ${i.filename} | PRIX : ${i.prix}\nTITRE : ${i.titre}\n------------------------------\n${i.description}\n`
+      `==============================\n#${idx + 1} | FICHIERS : ${i.filename} | PRIX : ${i.prix} (${i.etat || ""})\nTITRE : ${i.titre}\n------------------------------\n${i.description}\n`
     ).join("\n");
     downloadBlob(txt, `vinted_annonces_${dateStamp()}.txt`, "text/plain;charset=utf-8;");
   }
