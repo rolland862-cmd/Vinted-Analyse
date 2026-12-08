@@ -4,6 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Vinted Batch Studio — Générateur IA Multi-API</title>
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#09b1ba" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <style>
     :root {
       --bg: #0f172a;
@@ -12,7 +16,7 @@
       --border: #334155;
       --text: #f8fafc;
       --muted: #94a3b8;
-      --primary: #09b1ba; /* Couleur Vinted */
+      --primary: #09b1ba;
       --primary-hover: #07959d;
       --success: #10b981;
       --warning: #f59e0b;
@@ -168,7 +172,6 @@
       overflow-y: auto;
     }
 
-    /* Liste des résultats */
     .toolbar {
       display: flex;
       flex-wrap: wrap;
@@ -284,7 +287,6 @@
   </header>
 
   <div class="grid-2">
-    <!-- PANNEAU 1 : CONFIGURATION MULTI-API -->
     <div class="panel">
       <h2>
         <span>1. Clés API & Modèles (Stockage Local)</span>
@@ -332,7 +334,6 @@
       </div>
     </div>
 
-    <!-- PANNEAU 2 : IMPORT DOSSIER & FILE D'ATTENTE -->
     <div class="panel">
       <h2>2. Traitement par lot (Dossier ou Photos)</h2>
 
@@ -372,7 +373,6 @@
     </div>
   </div>
 
-  <!-- LISTE DES ANNONCES GÉNÉRÉES -->
   <div class="toolbar">
     <h2 style="font-size:1.1rem;">📦 Annonces générées (<span id="totalCount">0</span>)</h2>
     <input type="text" class="search-input" id="searchInput" placeholder="🔍 Filtrer par marque, titre, couleur..." oninput="renderCards()">
@@ -382,9 +382,6 @@
 </div>
 
 <script>
-  // ==========================================
-  // 1. GESTION DE LA BASE DE DONNÉES (IndexedDB)
-  // ==========================================
   const DB_NAME = "VintedBatchStudioDB";
   const STORE_NAME = "annonces";
   let db;
@@ -438,7 +435,7 @@
       const tx = db.transaction(STORE_NAME, "readonly");
       const req = tx.objectStore(STORE_NAME).getAll();
       req.onsuccess = () => {
-        savedItems = req.result.reverse(); // Plus récents en premier
+        savedItems = req.result.reverse();
         updateSavedStats();
         renderCards();
         resolve();
@@ -458,9 +455,6 @@
     };
   }
 
-  // ==========================================
-  // 2. CONFIGURATION & MULTI-CLÉS API
-  // ==========================================
   const CONFIG_FIELDS = [
     "keys_gemini", "model_gemini",
     "keys_mistral", "model_mistral",
@@ -515,9 +509,6 @@
     return pool;
   }
 
-  // ==========================================
-  // 3. PROMPT VINTED & CONNECTEURS API
-  // ==========================================
   function buildPrompt() {
     const note = document.getElementById("custom_note").value.trim();
     return `Tu es un expert de la vente de vêtements de seconde main sur Vinted.
@@ -564,7 +555,6 @@ Réponds UNIQUEMENT avec un objet JSON valide (sans balises markdown \`\`\`json)
       return data.candidates[0].content.parts[0].text;
     }
 
-    // Connecteur unifié compatible OpenAI / Mistral / Grok
     let endpoint = "https://api.openai.com/v1/chat/completions";
     if (slot.provider === "mistral") endpoint = "https://api.mistral.ai/v1/chat/completions";
     if (slot.provider === "grok") endpoint = "https://api.x.ai/v1/chat/completions";
@@ -606,9 +596,6 @@ Réponds UNIQUEMENT avec un objet JSON valide (sans balises markdown \`\`\`json)
     return JSON.parse(cleaned);
   }
 
-  // ==========================================
-  // 4. COMPRESSION D'IMAGE & FILE D'ATTENTE
-  // ==========================================
   let fileQueue = [];
   let isRunning = false;
   let isPaused = false;
@@ -618,10 +605,8 @@ Réponds UNIQUEMENT avec un objet JSON valide (sans balises markdown \`\`\`json)
 
   function handleFilesSelected(fileList) {
     const images = Array.from(fileList).filter(f => f.type.startsWith("image/"));
-    // Tri alphabétique naturel par chemin/nom de fichier
     images.sort((a, b) => (a.webkitRelativePath || a.name).localeCompare(b.webkitRelativePath || b.name));
 
-    // Éviter de retraiter les fichiers déjà présents dans la DB (reprise après pause/fermeture)
     const existingNames = new Set(savedItems.map(i => i.filename));
     const filtered = images.filter(f => !existingNames.has(f.webkitRelativePath || f.name));
 
@@ -662,7 +647,6 @@ Réponds UNIQUEMENT avec un objet JSON valide (sans balises markdown \`\`\`json)
 
         const fullBase64 = canvas.toDataURL("image/jpeg", quality);
 
-        // Miniature légère pour stockage DB fluide sur 300+ fiches
         const thumbCanvas = document.createElement("canvas");
         const tScale = 180 / Math.max(width, height);
         thumbCanvas.width = Math.round(width * tScale);
@@ -684,7 +668,6 @@ Réponds UNIQUEMENT avec un objet JSON valide (sans balises markdown \`\`\`json)
     const { fullBase64, thumbBase64 } = await compressImageToJpeg(file);
     const strategy = document.getElementById("strategy").value;
 
-    // Essayer jusqu'à faire le tour de toutes les clés disponibles
     for (let attempt = 0; attempt < pool.length * 2; attempt++) {
       const now = Date.now();
       const available = pool.filter(s => s.cooldownUntil <= now);
@@ -731,7 +714,7 @@ Réponds UNIQUEMENT avec un objet JSON valide (sans balises markdown \`\`\`json)
 
       } catch (err) {
         if (err.status === 429) {
-          slot.cooldownUntil = Date.now() + 20000; // Pause 20s sur cette clé
+          slot.cooldownUntil = Date.now() + 20000;
           log(`⚠️ Quota 429 sur ${slot.label} → bascule sur une autre clé.`);
         } else {
           log(`❌ Erreur ${slot.label} (${err.status || "Réseau"}) : ${String(err.message || err).slice(0, 90)}`);
@@ -792,9 +775,6 @@ Réponds UNIQUEMENT avec un objet JSON valide (sans balises markdown \`\`\`json)
     log("⏸️ File d'attente mise en pause. Tu peux reprendre quand tu veux.");
   }
 
-  // ==========================================
-  // 5. AFFICHAGE, ÉDITION & EXPORTS
-  // ==========================================
   function renderCards() {
     const query = document.getElementById("searchInput").value.toLowerCase().trim();
     const grid = document.getElementById("cardsGrid");
@@ -879,7 +859,6 @@ Réponds UNIQUEMENT avec un objet JSON valide (sans balises markdown \`\`\`json)
     downloadBlob(txt, `vinted_annonces_${dateStamp()}.txt`, "text/plain;charset=utf-8;");
   }
 
-  // Utilitaires
   function updateProgressUI() {
     const total = doneCount + errorCount + fileQueue.length;
     document.getElementById("statQueue").innerText = fileQueue.length;
@@ -919,9 +898,15 @@ Réponds UNIQUEMENT avec un objet JSON valide (sans balises markdown \`\`\`json)
     URL.revokeObjectURL(url);
   }
 
-  // Démarrage
   loadConfig();
   initDB();
+
+  // Enregistrement du Service Worker pour PWA / PWABuilder
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    });
+  }
 </script>
 </body>
 </html>
