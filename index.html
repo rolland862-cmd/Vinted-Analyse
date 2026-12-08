@@ -3,9 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Vinted Batch Studio — Appariement Précis Vêtement & Étiquette</title>
+  <title>Vinted Batch Studio — Appariement Précis & Export ZIP</title>
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#09b1ba" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <style>
     :root {
       --bg: #0f172a;
@@ -140,6 +141,7 @@
   <header>
     <h1>👕 Vinted Batch Studio <span class="badge">Appariement Précis</span></h1>
     <div class="btn-row">
+      <button class="warning" id="btnExportZip" onclick="exportZIP(this)">📦 Exporter ZIP (Annonces)</button>
       <button class="success" onclick="exportCSV()">📊 Exporter CSV</button>
       <button class="secondary" onclick="exportTXT()">📄 Exporter TXT</button>
       <button class="danger" onclick="clearAllDB()">🗑️ Vider la base</button>
@@ -296,6 +298,29 @@
   let db;
   let savedItems = [];
   let attachTargetItemId = null;
+  const sessionFullResMap = new Map();
+
+  const COLOR_GROUPS = [
+    ["noir", "black", "anthracite", "charbon"],
+    ["blanc", "white", "ecru", "ivoire", "creme", "crème"],
+    ["rose", "pink", "fushia", "fuchsia", "corail"],
+    ["rouge", "red", "bordeaux", "grenat"],
+    ["bleu", "blue", "marine", "ciel", "indigo", "denim"],
+    ["vert", "green", "khaki", "kaki", "olive", "menthe"],
+    ["gris", "grey", "gray", "chiné", "chine"],
+    ["marron", "brown", "camel", "beige", "taupe", "cognac"],
+    ["jaune", "yellow", "moutarde", "or", "dore", "doré"],
+    ["orange", "terracotta", "rouille"],
+    ["violet", "purple", "mauve", "lilas", "prune"]
+  ];
+
+  function getColorFamily(colorStr) {
+    const low = String(colorStr || "").toLowerCase();
+    for (let i = 0; i < COLOR_GROUPS.length; i++) {
+      if (COLOR_GROUPS[i].some(c => low.includes(c))) return i;
+    }
+    return -1;
+  }
 
   function initDB() {
     return new Promise((resolve, reject) => {
@@ -589,9 +614,11 @@ Réponds UNIQUEMENT avec un objet JSON valide (sans balises markdown \`\`\`json)
   let roundRobinIndex = 0;
 
   function makeEntry(file, role = "garment") {
+    const filename = file.webkitRelativePath || file.name;
+    sessionFullResMap.set(filename, file);
     return {
       file,
-      filename: file.webkitRelativePath || file.name,
+      filename,
       lastModified: file.lastModified || 0,
       role,
       summary: "",
@@ -615,6 +642,7 @@ Réponds UNIQUEMENT avec un objet JSON valide (sans balises markdown \`\`\`json)
   function handleFilesSelected(fileList) {
     const images = Array.from(fileList).filter(f => f.type.startsWith("image/"));
     images.sort((a, b) => (a.webkitRelativePath || a.name).localeCompare(b.webkitRelativePath || b.name));
+    images.forEach(f => sessionFullResMap.set(f.webkitRelativePath || f.name, f));
     lastSortedFiles = images;
     batchQueue = buildInitialBatchesFromFiles(lastSortedFiles);
     doneCount = 0; errorCount = 0;
@@ -679,27 +707,30 @@ Réponds UNIQUEMENT avec un JSON valide :
     const gEntry = garmentBatch.entries[0];
     let score = 0;
 
+    const tagFam = getColorFamily(tagEntry.color);
+    const garmentFam = getColorFamily(gEntry.color);
+    if (tagFam !== -1 && garmentFam !== -1) {
+      if (tagFam === garmentFam) score += 8;
+      else score -= 18;
+    }
+
     if (tagEntry.brand && tagEntry.brand.length >= 2) {
       const gBrand = gEntry.brand || "";
       const gAll = `${gEntry.filename} ${gEntry.summary} ${gBrand} ${(gEntry.keywords || []).join(" ")}`.toLowerCase();
       if (gBrand && (gBrand.includes(tagEntry.brand) || tagEntry.brand.includes(gBrand))) {
-        score += 12;
+        score += 14;
       } else if (gAll.includes(tagEntry.brand)) {
-        score += 9;
+        score += 10;
       } else if (gBrand) {
-        score -= 6;
-      }
-    }
-
-    if (tagEntry.color && gEntry.color) {
-      if (gEntry.color.includes(tagEntry.color) || tagEntry.color.includes(gEntry.color)) {
-        score += 6;
+        score -= 10;
       }
     }
 
     if (tagEntry.garmentType && gEntry.garmentType) {
       if (gEntry.garmentType.includes(tagEntry.garmentType) || tagEntry.garmentType.includes(gEntry.garmentType)) {
         score += 5;
+      } else {
+        score -= 4;
       }
     }
 
@@ -710,13 +741,13 @@ Réponds UNIQUEMENT avec un JSON valide :
 
     if (gEntry.lastModified && tagEntry.lastModified) {
       const diffSec = Math.abs(gEntry.lastModified - tagEntry.lastModified) / 1000;
-      if (diffSec < 45) score += 3;
-      else if (diffSec < 180) score += 1.5;
+      if (diffSec < 30) score += 2.5;
+      else if (diffSec < 120) score += 1;
     }
 
     const tagCountOnGarment = garmentBatch.entries.filter(e => e.role === "tag").length;
     if (tagCountOnGarment === 0) score += 2;
-    else score -= tagCountOnGarment * 2;
+    else score -= tagCountOnGarment * 4;
 
     return score;
   }
@@ -766,7 +797,7 @@ Réponds UNIQUEMENT avec un JSON valide :
       let matchedCount = 0;
       for (const tag of tagEntries) {
         if (garmentBatches.length === 0) break;
-        let bestIdx = 0;
+        let bestIdx = -1;
         let bestScore = -Infinity;
         for (let i = 0; i < garmentBatches.length; i++) {
           const s = computeMatchScore(garmentBatches[i], tag);
@@ -775,9 +806,14 @@ Réponds UNIQUEMENT avec un JSON valide :
             bestIdx = i;
           }
         }
-        garmentBatches[bestIdx].entries.push(tag);
-        matchedCount++;
-        log(`🏷️ "${tag.filename}" (${tag.summary}) → reliée à "${garmentBatches[bestIdx].entries[0].filename}" (${garmentBatches[bestIdx].entries[0].summary}, score ${bestScore}).`);
+        if (bestIdx !== -1 && bestScore > 0) {
+          garmentBatches[bestIdx].entries.push(tag);
+          matchedCount++;
+          log(`🏷️ "${tag.filename}" (${tag.summary}) → reliée à "${garmentBatches[bestIdx].entries[0].filename}" (${garmentBatches[bestIdx].entries[0].summary}, score ${bestScore}).`);
+        } else {
+          garmentBatches.push({ entries: [tag] });
+          log(`⚠️ "${tag.filename}" (${tag.summary}, couleur: ${tag.color || "?"}) laissée séparée (aucun vêtement compatible, score ${bestScore}).`);
+        }
       }
 
       batchQueue = garmentBatches;
@@ -893,11 +929,11 @@ Réponds UNIQUEMENT avec un JSON valide :
         const fullBase64 = canvas.toDataURL("image/jpeg", quality);
 
         const thumbCanvas = document.createElement("canvas");
-        const scale = 180 / Math.max(width, height);
+        const scale = 320 / Math.max(width, height);
         thumbCanvas.width = Math.round(width * scale);
         thumbCanvas.height = Math.round(height * scale);
         thumbCanvas.getContext("2d").drawImage(canvas, 0, 0, thumbCanvas.width, thumbCanvas.height);
-        resolve({ fullBase64, thumbBase64: thumbCanvas.toDataURL("image/jpeg", 0.7) });
+        resolve({ fullBase64, thumbBase64: thumbCanvas.toDataURL("image/jpeg", 0.82) });
       };
       img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("Image illisible")); };
       img.src = url;
@@ -1043,6 +1079,7 @@ Réponds UNIQUEMENT avec un JSON valide :
     const pool = getKeyPool();
     if (pool.length === 0) return alert("Configure au moins une clé API pour analyser l'étiquette.");
 
+    sessionFullResMap.set(file.name, file);
     log(`🏷️ Ajout de l'étiquette "${file.name}" sur "${item.titre}"...`);
     const comp = await compressImageToJpeg(file);
     item.filenames = [...(item.filenames || []), file.name];
@@ -1160,6 +1197,91 @@ Réponds UNIQUEMENT avec un objet JSON valide :
     const old = btn.innerText; btn.innerText = "✅"; setTimeout(() => btn.innerText = old, 1200);
   }
 
+  function sanitizeFolderName(name, fallback) {
+    const clean = String(name || "")
+      .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-zA-Z0-9_-]+/g, "_")
+      .replace(/^_+|_+$/g, "")
+      .slice(0, 42);
+    return clean || fallback;
+  }
+
+  function dataUrlToBlob(dataUrl) {
+    const [header, base64] = dataUrl.split(",");
+    const mimeMatch = header.match(/:(.*?);/);
+    const mime = mimeMatch ? mimeMatch[1] : "image/jpeg";
+    const binary = atob(base64);
+    const len = binary.length;
+    const bytes = new Uint8Array(len);
+    for (let i = 0; i < len; i++) bytes[i] = binary.charCodeAt(i);
+    return new Blob([bytes], { type: mime });
+  }
+
+  async function exportZIP(btn) {
+    if (!savedItems.length) return alert("Aucune annonce générée à exporter.");
+    if (typeof JSZip === "undefined") {
+      return alert("La bibliothèque JSZip n'a pas pu se charger (vérifie la connexion Internet).");
+    }
+
+    const oldText = btn ? btn.innerText : "";
+    if (btn) { btn.disabled = true; btn.innerText = "⏳ Création du ZIP..."; }
+    log(`📦 Préparation de l'archive ZIP (${savedItems.length} annonce(s) générée(s))...`);
+
+    try {
+      const zip = new JSZip();
+      const ordered = savedItems.slice().reverse();
+
+      for (let idx = 0; idx < ordered.length; idx++) {
+        const item = ordered[idx];
+        const num = String(idx + 1).padStart(2, "0");
+        const folderSlug = sanitizeFolderName(item.titre, `annonce_${num}`);
+        const folder = zip.folder(`${num}_${folderSlug}`);
+
+        const textContent = [
+          `TITRE : ${item.titre || ""}`,
+          `MARQUE : ${item.marque || "Non précisée"}`,
+          `TAILLE : ${item.taille || "Non précisée"}`,
+          `COULEUR : ${item.couleur || "Non précisée"}`,
+          `ETAT : ${item.etat || "Très bon état"}`,
+          `PRIX ESTIME : ${item.prix || "Non précisé"}`,
+          `----------------------------------------`,
+          item.description || ""
+        ].join("\n");
+
+        folder.file("annonce.txt", textContent);
+
+        const filenames = item.filenames || [];
+        const thumbs = item.thumbs || [];
+        const roles = item.roles || [];
+
+        for (let pIdx = 0; pIdx < Math.max(filenames.length, thumbs.length); pIdx++) {
+          const origPath = filenames[pIdx] || `photo_${pIdx + 1}.jpg`;
+          const baseName = origPath.split("/").pop().replace(/[^a-zA-Z0-9._-]+/g, "_");
+          const rolePrefix = (roles[pIdx] === "tag" || (pIdx > 0 && roles[pIdx] !== "garment"))
+            ? "etiquette"
+            : "vetement";
+          const imgNum = String(pIdx + 1).padStart(2, "0");
+          const targetName = `${imgNum}_${rolePrefix}_${baseName}`;
+
+          const fullFile = sessionFullResMap.get(origPath);
+          if (fullFile) {
+            folder.file(targetName, fullFile);
+          } else if (thumbs[pIdx]) {
+            folder.file(targetName.replace(/\.[^.]+$/, ".jpg"), dataUrlToBlob(thumbs[pIdx]));
+          }
+        }
+      }
+
+      const zipBlob = await zip.generateAsync({ type: "blob" });
+      downloadBlob(zipBlob, `vinted_annonces_generees_${dateStamp()}.zip`, "application/zip");
+      log(`✅ Archive ZIP téléchargée (${ordered.length} dossier(s) d'annonces avec texte + photos).`);
+    } catch (e) {
+      log(`❌ Erreur export ZIP : ${e.message}`);
+    } finally {
+      if (btn) { btn.disabled = false; btn.innerText = oldText; }
+    }
+  }
+
   function exportCSV() {
     if (!savedItems.length) return alert("Aucune annonce à exporter.");
     const headers = ["Fichiers", "Titre", "Marque", "Taille", "Couleur", "Etat", "Prix_Estime", "Description", "API"];
@@ -1199,7 +1321,8 @@ Réponds UNIQUEMENT avec un objet JSON valide :
   function escapeHtml(str) { return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
   function escapeJsonString(str) { return String(str || "").replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\n/g, "\\n"); }
   function downloadBlob(content, filename, type) {
-    const blob = new Blob([content], { type }); const url = URL.createObjectURL(blob);
+    const blob = content instanceof Blob ? content : new Blob([content], { type });
+    const url = URL.createObjectURL(blob);
     const a = document.createElement("a"); a.href = url; a.download = filename; a.click(); URL.revokeObjectURL(url);
   }
 
