@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Vinted Batch Studio — Appariement Vêtement & Étiquette (Tout Ordre)</title>
+  <title>Vinted Batch Studio — Appariement Auto & Fiches Complètes</title>
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#09b1ba" />
   <style>
@@ -72,7 +72,7 @@
 
     .prep-list {
       display: flex; flex-direction: column; gap: 10px;
-      max-height: 400px; overflow-y: auto; padding-right: 4px;
+      max-height: 380px; overflow-y: auto; padding-right: 4px;
     }
     .prep-batch {
       background: #0f172a; border: 1px solid var(--border); border-radius: 10px;
@@ -107,9 +107,20 @@
     .cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 16px; }
     .item-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; }
     .item-header { display: flex; gap: 12px; padding: 12px; background: #162032; border-bottom: 1px solid var(--border); }
-    .thumbs-strip { display: flex; flex-wrap: wrap; gap: 4px; max-width: 164px; flex-shrink: 0; }
-    .item-thumb { width: 78px; height: 78px; object-fit: cover; border-radius: 8px; background: #0f172a; }
-    .thumbs-strip.multi .item-thumb { width: 52px; height: 52px; }
+    .thumbs-strip { display: flex; flex-wrap: wrap; gap: 6px; max-width: 185px; flex-shrink: 0; }
+    .thumb-card {
+      position: relative;
+      display: flex; flex-direction: column; align-items: center; gap: 2px;
+      background: #0f172a; padding: 3px; border-radius: 7px; border: 1px solid var(--border);
+    }
+    .thumb-card.is-tag { border-color: var(--warning); }
+    .item-thumb { width: 82px; height: 82px; object-fit: cover; border-radius: 5px; background: #0f172a; }
+    .thumbs-strip.multi .item-thumb { width: 68px; height: 68px; }
+    .thumb-role-badge {
+      font-size: 0.64rem; font-weight: 700; padding: 1px 5px; border-radius: 4px;
+      background: #334155; color: #f8fafc;
+    }
+    .thumb-card.is-tag .thumb-role-badge { background: var(--warning); color: #041314; }
     .item-meta { flex: 1; min-width: 0; }
     .item-filename { font-size: 0.75rem; color: var(--muted); word-break: break-word; }
     .item-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
@@ -127,7 +138,7 @@
 <body>
 <div class="container">
   <header>
-    <h1>👕 Vinted Batch Studio <span class="badge">Appariement Sans Ordre</span></h1>
+    <h1>👕 Vinted Batch Studio <span class="badge">Appariement Auto & Fiches Complètes</span></h1>
     <div class="btn-row">
       <button class="success" onclick="exportCSV()">📊 Exporter CSV</button>
       <button class="secondary" onclick="exportTXT()">📄 Exporter TXT</button>
@@ -217,9 +228,9 @@
 
       <div class="api-grid">
         <div class="field">
-          <label>Au démarrage du lot</label>
+          <label>Au démarrage de l'analyse</label>
           <select id="auto_match_before_start">
-            <option value="yes">🧩 Apparier automatiquement les étiquettes (tout ordre)</option>
+            <option value="yes">🧩 Apparier vêtement + étiquette (tout ordre)</option>
             <option value="no">⚡ Utiliser directement les groupes préparés</option>
           </select>
         </div>
@@ -238,7 +249,7 @@
           🖼️ Sélectionner des fichiers
           <input type="file" id="filesInput" multiple accept="image/*">
         </label>
-        <button id="btnMatchTags" class="warning" onclick="matchTagsAcrossAllPhotos()">🧩 Apparier étiquettes (tout ordre)</button>
+        <button id="btnMatchTags" class="warning" onclick="matchTagsAcrossAllPhotos()" disabled>🧩 Apparier étiquettes (tout ordre)</button>
       </div>
 
       <div class="btn-row" style="margin-top:12px;">
@@ -256,7 +267,7 @@
         <div class="progress-bar-bg">
           <div class="progress-bar-fill" id="progressBar"></div>
         </div>
-        <div class="log-box" id="logBox">Prêt. Même si les photos d'étiquettes sont dans le désordre ou à la fin du dossier, l'appariement analyse chaque image pour retrouver le bon vêtement.</div>
+        <div class="log-box" id="logBox">Prêt. Clique sur "Démarrer l'analyse" : l'appariement reliera automatiquement chaque étiquette au bon vêtement et affichera toutes les photos associées dans chaque fiche.</div>
       </div>
     </div>
   </div>
@@ -265,7 +276,7 @@
   <div class="panel" id="prepPanel" style="display:none;">
     <h2>
       <span>🧩 Atelier d'appariement Vêtement ↔ Étiquette (<span id="prepBatchCount">0</span> article(s) prêts)</span>
-      <span style="font-size:0.78rem;color:var(--muted);font-weight:400;">Tu peux aussi réaffecter une étiquette à n'importe quel vêtement via le menu déroulant</span>
+      <span style="font-size:0.78rem;color:var(--muted);font-weight:400;">Réaffecte une étiquette à n'importe quel vêtement si besoin</span>
     </h2>
     <div class="prep-list" id="prepList"></div>
   </div>
@@ -364,12 +375,12 @@
   function saveConfig() {
     const cfg = {};
     CONFIG_FIELDS.forEach(id => cfg[id] = document.getElementById(id).value);
-    localStorage.setItem("vinted_studio_cfg_v6", JSON.stringify(cfg));
+    localStorage.setItem("vinted_studio_cfg_v8", JSON.stringify(cfg));
     log("✅ Configuration sauvegardée localement.");
   }
 
   function loadConfig() {
-    const raw = localStorage.getItem("vinted_studio_cfg_v6");
+    const raw = localStorage.getItem("vinted_studio_cfg_v8");
     if (!raw) return;
     try {
       const cfg = JSON.parse(raw);
@@ -572,6 +583,7 @@ Réponds UNIQUEMENT avec un objet JSON valide (sans balises markdown \`\`\`json)
   let batchQueue = [];
   let isRunning = false;
   let isPaused = false;
+  let isMatchingTags = false;
   let doneCount = 0;
   let errorCount = 0;
   let roundRobinIndex = 0;
@@ -607,18 +619,17 @@ Réponds UNIQUEMENT avec un objet JSON valide (sans balises markdown \`\`\`json)
     const hasItems = batchQueue.length > 0;
     document.getElementById("btnStart").disabled = !hasItems;
     document.getElementById("btnMatchTags").disabled = !hasItems;
-    log(`📁 ${lastSortedFiles.length} photo(s) chargée(s). Clique sur "🧩 Apparier étiquettes (tout ordre)" ou démarre directement.`);
+    log(`📁 ${lastSortedFiles.length} photo(s) chargée(s). Clique sur "Démarrer l'analyse".`);
   }
 
   document.getElementById("folderInput").addEventListener("change", (e) => handleFilesSelected(e.target.files));
   document.getElementById("filesInput").addEventListener("change", (e) => handleFilesSelected(e.target.files));
 
-  // Analyse une photo pour savoir si c'est une étiquette ou un vêtement et extraire des attributs de correspondance
   async function inspectPhotoAttributes(entry, pool) {
     const comp = await compressImageToJpeg(entry.file, 768, 0.75);
-    const prompt = `Analyse cette photo prise dans le cadre d'une vente de vêtements d'occasion.
-Dis si c'est une photo d'ÉTIQUETTE (marque, taille, composition, lavage) ou une photo de VÊTEMENT/DÉTAIL.
-Extrais des mots-clés courts (couleur, type de vêtement, matière, coupe, marque, taille, style) pour aider à relier vêtement et étiquette même s'ils ne sont pas côte à côte.
+    const prompt = `Analyse cette photo prise dans le cadre d'une vente de vêtements ou chaussures d'occasion.
+Dis si c'est une photo d'ÉTIQUETTE (marque, taille, composition, lavage) ou une photo de VÊTEMENT / CHAUSSURE / DÉTAIL.
+Extrais des mots-clés courts (couleur, type de pièce, matière, coupe, marque, taille, style) pour relier vêtement et étiquette quel que soit leur ordre.
 
 Réponds UNIQUEMENT avec un JSON valide :
 {
@@ -661,76 +672,82 @@ Réponds UNIQUEMENT avec un JSON valide :
       if (kw.length >= 3 && tText.includes(kw)) score += 2;
     }
 
-    // Bonus léger si les deux fichiers ont été modifiés/pris très proches dans le temps
     if (gEntry.lastModified && tagEntry.lastModified) {
       const diffSec = Math.abs(gEntry.lastModified - tagEntry.lastModified) / 1000;
       if (diffSec < 60) score += 2;
       else if (diffSec < 300) score += 1;
     }
 
-    // Léger bonus si le vêtement n'a pas encore d'étiquette rattachée
     const hasTagAlready = garmentBatch.entries.some(e => e.role === "tag");
     if (!hasTagAlready) score += 1.5;
 
     return score;
   }
 
-  async function matchTagsAcrossAllPhotos() {
-    if (batchQueue.length === 0) return;
-    const pool = getKeyPool();
-    if (pool.length === 0) return alert("Ajoute au moins une clé API pour analyser les images.");
+  async function matchTagsAcrossAllPhotos(poolOverride = null) {
+    if (batchQueue.length === 0 || isMatchingTags) return;
+    const pool = poolOverride || getKeyPool();
+    if (pool.length === 0) {
+      log("⚠️ Ajoute au moins une clé API pour apparier automatiquement les étiquettes.");
+      return;
+    }
 
+    isMatchingTags = true;
     const allEntries = batchQueue.flatMap(b => b.entries);
     document.getElementById("btnMatchTags").disabled = true;
-    document.getElementById("btnStart").disabled = true;
-    log(`🧩 Analyse de ${allEntries.length} photo(s) pour séparer vêtements et étiquettes (tout ordre)...`);
+    if (!isRunning) document.getElementById("btnStart").disabled = true;
+    log(`🧩 Appariement de ${allEntries.length} photo(s) (tout ordre) : séparation vêtements / étiquettes...`);
 
-    const garmentBatches = [];
-    const tagEntries = [];
+    try {
+      const garmentBatches = [];
+      const tagEntries = [];
 
-    for (const entry of allEntries) {
-      const info = await inspectPhotoAttributes(entry, pool);
-      entry.summary = info.label;
-      entry.keywords = info.keywords;
-      if (info.isTag) {
-        entry.role = "tag";
-        tagEntries.push(entry);
-      } else {
-        entry.role = "garment";
-        garmentBatches.push({ entries: [entry] });
-      }
-    }
-
-    if (garmentBatches.length === 0 && tagEntries.length > 0) {
-      // Si aucune photo n'a été marquée vêtement, garder la première comme base
-      const first = tagEntries.shift();
-      first.role = "garment";
-      garmentBatches.push({ entries: [first] });
-    }
-
-    let matchedCount = 0;
-    for (const tag of tagEntries) {
-      if (garmentBatches.length === 0) break;
-      let bestIdx = 0;
-      let bestScore = -Infinity;
-      for (let i = 0; i < garmentBatches.length; i++) {
-        const s = computeMatchScore(garmentBatches[i], tag);
-        if (s > bestScore) {
-          bestScore = s;
-          bestIdx = i;
+      for (const entry of allEntries) {
+        if (isPaused) break;
+        const info = await inspectPhotoAttributes(entry, pool);
+        entry.summary = info.label;
+        entry.keywords = info.keywords;
+        if (info.isTag) {
+          entry.role = "tag";
+          tagEntries.push(entry);
+        } else {
+          entry.role = "garment";
+          garmentBatches.push({ entries: [entry] });
         }
       }
-      garmentBatches[bestIdx].entries.push(tag);
-      matchedCount++;
-      log(`🏷️ "${tag.filename}" (${tag.summary}) → rattachée à "${garmentBatches[bestIdx].entries[0].filename}" (${garmentBatches[bestIdx].entries[0].summary}).`);
-    }
 
-    batchQueue = garmentBatches;
-    updateProgressUI();
-    renderPrepAtelier();
-    document.getElementById("btnMatchTags").disabled = batchQueue.length === 0;
-    document.getElementById("btnStart").disabled = batchQueue.length === 0;
-    log(`✅ Appariement terminé : ${matchedCount} étiquette(s) reliée(s) sur ${batchQueue.length} vêtement(s).`);
+      if (garmentBatches.length === 0 && tagEntries.length > 0) {
+        const first = tagEntries.shift();
+        first.role = "garment";
+        garmentBatches.push({ entries: [first] });
+      }
+
+      let matchedCount = 0;
+      for (const tag of tagEntries) {
+        if (garmentBatches.length === 0) break;
+        let bestIdx = 0;
+        let bestScore = -Infinity;
+        for (let i = 0; i < garmentBatches.length; i++) {
+          const s = computeMatchScore(garmentBatches[i], tag);
+          if (s > bestScore) {
+            bestScore = s;
+            bestIdx = i;
+          }
+        }
+        garmentBatches[bestIdx].entries.push(tag);
+        matchedCount++;
+        log(`🏷️ "${tag.filename}" (${tag.summary}) → reliée à "${garmentBatches[bestIdx].entries[0].filename}" (${garmentBatches[bestIdx].entries[0].summary}).`);
+      }
+
+      batchQueue = garmentBatches;
+      updateProgressUI();
+      renderPrepAtelier();
+      log(`✅ Appariement terminé : ${matchedCount} étiquette(s) reliée(s) → ${batchQueue.length} fiche(s) vêtement + étiquette.`);
+    } finally {
+      isMatchingTags = false;
+      document.getElementById("btnMatchTags").disabled = batchQueue.length === 0;
+      if (!isRunning) document.getElementById("btnStart").disabled = batchQueue.length === 0;
+    }
   }
 
   function togglePhotoRole(batchIdx, entryIdx) {
@@ -741,7 +758,6 @@ Réponds UNIQUEMENT avec un JSON valide :
     renderPrepAtelier();
   }
 
-  // Permet de déplacer une photo/étiquette de n'importe quel lot vers un autre vêtement
   function reassignEntryToBatch(fromBatchIdx, entryIdx, targetBatchIdx) {
     targetBatchIdx = parseInt(targetBatchIdx, 10);
     if (isNaN(targetBatchIdx) || fromBatchIdx === targetBatchIdx) return;
@@ -913,6 +929,10 @@ Réponds UNIQUEMENT avec un JSON valide :
     const pool = getKeyPool();
     if (pool.length === 0) return alert("Ajoute au moins une clé API.");
 
+    isRunning = true; isPaused = false;
+    document.getElementById("btnStart").disabled = true;
+    document.getElementById("btnPause").disabled = false;
+
     for (const p of ["groq", "openrouter", "mistral", "cerebras", "gemini"]) {
       const inputEl = document.getElementById(`model_${p}`);
       if (!inputEl.value.trim() && getFirstKeyForProvider(p)) {
@@ -920,17 +940,13 @@ Réponds UNIQUEMENT avec un JSON valide :
       }
     }
 
+    const updatedPool = getKeyPool();
     const shouldMatchFirst = document.getElementById("auto_match_before_start").value === "yes";
     const alreadyInspected = batchQueue.some(b => b.entries.some(e => e.summary));
-    if (shouldMatchFirst && !alreadyInspected && batchQueue.length > 1) {
-      await matchTagsAcrossAllPhotos();
+    if (shouldMatchFirst && !alreadyInspected && batchQueue.length > 1 && !isPaused) {
+      await matchTagsAcrossAllPhotos(updatedPool);
     }
 
-    const updatedPool = getKeyPool();
-    isRunning = true; isPaused = false;
-    document.getElementById("btnStart").disabled = true;
-    document.getElementById("btnMatchTags").disabled = true;
-    document.getElementById("btnPause").disabled = false;
     const delayMs = parseInt(document.getElementById("delay_ms").value || "1000", 10);
 
     while (batchQueue.length > 0 && !isPaused) {
@@ -942,7 +958,7 @@ Réponds UNIQUEMENT avec un JSON valide :
       try {
         const res = await processBatchWithPool(currentBatch, updatedPool);
         doneCount++;
-        log(`✅ [${res.apiUsed}] ${res.titre}`);
+        log(`✅ [${res.apiUsed}] ${res.titre} (${res.thumbs.length} photo(s))`);
         updateSavedStats();
         renderCards();
       } catch (e) {
@@ -1041,15 +1057,27 @@ Réponds UNIQUEMENT avec un objet JSON valide :
     grid.innerHTML = filtered.map(item => {
       const thumbs = item.thumbs && item.thumbs.length > 0 ? item.thumbs : [item.thumb];
       const roles = item.roles || [];
+      const filenames = item.filenames || [];
       const tagCount = roles.filter(r => r === "tag").length;
       const isMulti = thumbs.length > 1;
       return `
       <div class="item-card">
         <div class="item-header">
-          <div class="thumbs-strip ${isMulti ? "multi" : ""}">${thumbs.map(t => `<img class="item-thumb" src="${t}" alt="">`).join("")}</div>
+          <div class="thumbs-strip ${isMulti ? "multi" : ""}">
+            ${thumbs.map((t, idx) => {
+              const isTag = roles[idx] === "tag" || (idx > 0 && roles[idx] !== "garment");
+              return `
+                <div class="thumb-card ${isTag ? "is-tag" : ""}" title="${escapeHtml(filenames[idx] || "")}">
+                  <img class="item-thumb" src="${t}" alt="">
+                  <span class="thumb-role-badge">${isTag ? "🏷️ Étiquette" : "👕 Article"}</span>
+                </div>
+              `;
+            }).join("")}
+          </div>
           <div class="item-meta">
             <div class="item-filename">${escapeHtml(item.filename)}</div>
             <div class="item-tags">
+              ${thumbs.length > 1 ? `<span class="tag tag-pill">${thumbs.length} photos reliées</span>` : ""}
               ${tagCount > 0 ? `<span class="tag tag-pill">🏷️ ${tagCount} étiquette(s)</span>` : ""}
               ${item.prix ? `<span class="tag price">${escapeHtml(item.prix)}</span>` : ""}
               ${item.taille ? `<span class="tag">Taille: ${escapeHtml(item.taille)}</span>` : ""}
