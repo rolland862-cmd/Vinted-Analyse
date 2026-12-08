@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Vinted Batch Studio — Appariement Auto & Fiches Complètes</title>
+  <title>Vinted Batch Studio — Appariement Précis Vêtement & Étiquette</title>
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#09b1ba" />
   <style>
@@ -67,7 +67,7 @@
     .stats strong { color: var(--text); }
     .log-box {
       margin-top: 10px; font-family: monospace; font-size: 0.76rem; color: #cbd5e1;
-      background: #090d16; padding: 8px; border-radius: 6px; max-height: 125px; overflow-y: auto;
+      background: #090d16; padding: 8px; border-radius: 6px; max-height: 130px; overflow-y: auto;
     }
 
     .prep-list {
@@ -83,7 +83,7 @@
     .photo-slot {
       display: flex; flex-direction: column; align-items: center; gap: 4px;
       background: #162032; border: 1px solid var(--border); border-radius: 8px; padding: 5px;
-      width: 104px;
+      width: 106px;
     }
     .photo-slot.is-tag { border-color: var(--warning); background: rgba(245, 158, 11, 0.12); }
     .photo-slot img { width: 82px; height: 82px; object-fit: cover; border-radius: 6px; }
@@ -138,7 +138,7 @@
 <body>
 <div class="container">
   <header>
-    <h1>👕 Vinted Batch Studio <span class="badge">Appariement Auto & Fiches Complètes</span></h1>
+    <h1>👕 Vinted Batch Studio <span class="badge">Appariement Précis</span></h1>
     <div class="btn-row">
       <button class="success" onclick="exportCSV()">📊 Exporter CSV</button>
       <button class="secondary" onclick="exportTXT()">📄 Exporter TXT</button>
@@ -267,7 +267,7 @@
         <div class="progress-bar-bg">
           <div class="progress-bar-fill" id="progressBar"></div>
         </div>
-        <div class="log-box" id="logBox">Prêt. Clique sur "Démarrer l'analyse" : l'appariement reliera automatiquement chaque étiquette au bon vêtement et affichera toutes les photos associées dans chaque fiche.</div>
+        <div class="log-box" id="logBox">Prêt. Clique sur "Démarrer l'analyse" : l'appariement croise marque, couleur, type de pièce et proximité temporelle pour relier chaque étiquette au bon vêtement.</div>
       </div>
     </div>
   </div>
@@ -375,12 +375,12 @@
   function saveConfig() {
     const cfg = {};
     CONFIG_FIELDS.forEach(id => cfg[id] = document.getElementById(id).value);
-    localStorage.setItem("vinted_studio_cfg_v8", JSON.stringify(cfg));
+    localStorage.setItem("vinted_studio_cfg_v9", JSON.stringify(cfg));
     log("✅ Configuration sauvegardée localement.");
   }
 
   function loadConfig() {
-    const raw = localStorage.getItem("vinted_studio_cfg_v8");
+    const raw = localStorage.getItem("vinted_studio_cfg_v9");
     if (!raw) return;
     try {
       const cfg = JSON.parse(raw);
@@ -404,7 +404,7 @@
       if (low.includes("gemini") && low.includes("flash")) s += 35;
       if (low.includes("pixtral")) s += 30;
       if (low.includes("free")) s += 20;
-      if (low.includes("audio") || low.includes("whisper") || low.includes("tts") || low.includes("embed") || low.includes("guard") || low.includes("codestral")) s -= 100;
+      if (low.includes("audio") || low.includes("whisper") || low.includes("tts") || low.includes("embed") || low.includes("guard") || low.includes("orpheus") || low.includes("codestral")) s -= 100;
       return s;
     };
     return [...new Set(modelIds)].sort((a, b) => score(b) - score(a));
@@ -595,6 +595,10 @@ Réponds UNIQUEMENT avec un objet JSON valide (sans balises markdown \`\`\`json)
       lastModified: file.lastModified || 0,
       role,
       summary: "",
+      brand: "",
+      garmentType: "",
+      color: "",
+      size: "",
       keywords: [],
       previewUrl: URL.createObjectURL(file)
     };
@@ -629,13 +633,21 @@ Réponds UNIQUEMENT avec un objet JSON valide (sans balises markdown \`\`\`json)
     const comp = await compressImageToJpeg(entry.file, 768, 0.75);
     const prompt = `Analyse cette photo prise dans le cadre d'une vente de vêtements ou chaussures d'occasion.
 Dis si c'est une photo d'ÉTIQUETTE (marque, taille, composition, lavage) ou une photo de VÊTEMENT / CHAUSSURE / DÉTAIL.
-Extrais des mots-clés courts (couleur, type de pièce, matière, coupe, marque, taille, style) pour relier vêtement et étiquette quel que soit leur ordre.
+Indique séparément :
+- la marque visible (si lisible sur le vêtement ou l'étiquette),
+- le type de pièce (polo, pull, veste, chemise, jean, chaussures, etc.),
+- la couleur principale du vêtement ou du tissu entourant l'étiquette,
+- la taille (si visible).
 
 Réponds UNIQUEMENT avec un JSON valide :
 {
   "is_tag": true ou false,
-  "label_court": "Ex: Pull bleu" ou "Étiquette Zara M",
-  "keywords": ["mot1", "mot2", "mot3"]
+  "label_court": "Ex: Polo bleu Jules" ou "Étiquette Armand Thiery L",
+  "brand": "Marque ou vide",
+  "garment_type": "Type de pièce ou vide",
+  "color": "Couleur principale ou vide",
+  "size": "Taille ou vide",
+  "keywords": ["mot1", "mot2"]
 }`;
 
     for (let attempt = 0; attempt < pool.length * 2; attempt++) {
@@ -648,7 +660,11 @@ Réponds UNIQUEMENT avec un JSON valide :
         const parsed = parseAIJson(raw);
         return {
           isTag: Boolean(parsed.is_tag),
-          label: String(parsed.label_court || (parsed.is_tag ? "Étiquette" : "Vêtement")).slice(0, 24),
+          label: String(parsed.label_court || (parsed.is_tag ? "Étiquette" : "Vêtement")).slice(0, 26),
+          brand: String(parsed.brand || "").toLowerCase().trim(),
+          garmentType: String(parsed.garment_type || "").toLowerCase().trim(),
+          color: String(parsed.color || "").toLowerCase().trim(),
+          size: String(parsed.size || "").toLowerCase().trim(),
           keywords: Array.isArray(parsed.keywords) ? parsed.keywords.map(k => String(k).toLowerCase().trim()).filter(Boolean) : []
         };
       } catch (err) {
@@ -656,30 +672,51 @@ Réponds UNIQUEMENT avec un JSON valide :
         else slot.cooldownUntil = Date.now() + 5000;
       }
     }
-    return { isTag: false, label: "Vêtement", keywords: [] };
+    return { isTag: false, label: "Vêtement", brand: "", garmentType: "", color: "", size: "", keywords: [] };
   }
 
   function computeMatchScore(garmentBatch, tagEntry) {
     const gEntry = garmentBatch.entries[0];
-    const gText = `${gEntry.filename} ${gEntry.summary} ${(gEntry.keywords || []).join(" ")}`.toLowerCase();
-    const tText = `${tagEntry.filename} ${tagEntry.summary} ${(tagEntry.keywords || []).join(" ")}`.toLowerCase();
-
     let score = 0;
-    for (const kw of (tagEntry.keywords || [])) {
-      if (kw.length >= 3 && gText.includes(kw)) score += 3;
+
+    if (tagEntry.brand && tagEntry.brand.length >= 2) {
+      const gBrand = gEntry.brand || "";
+      const gAll = `${gEntry.filename} ${gEntry.summary} ${gBrand} ${(gEntry.keywords || []).join(" ")}`.toLowerCase();
+      if (gBrand && (gBrand.includes(tagEntry.brand) || tagEntry.brand.includes(gBrand))) {
+        score += 12;
+      } else if (gAll.includes(tagEntry.brand)) {
+        score += 9;
+      } else if (gBrand) {
+        score -= 6;
+      }
     }
-    for (const kw of (gEntry.keywords || [])) {
-      if (kw.length >= 3 && tText.includes(kw)) score += 2;
+
+    if (tagEntry.color && gEntry.color) {
+      if (gEntry.color.includes(tagEntry.color) || tagEntry.color.includes(gEntry.color)) {
+        score += 6;
+      }
+    }
+
+    if (tagEntry.garmentType && gEntry.garmentType) {
+      if (gEntry.garmentType.includes(tagEntry.garmentType) || tagEntry.garmentType.includes(gEntry.garmentType)) {
+        score += 5;
+      }
+    }
+
+    const gWords = new Set(`${gEntry.summary} ${(gEntry.keywords || []).join(" ")}`.toLowerCase().split(/[^a-zàâäéèêëîïôöùûüç0-9]+/));
+    for (const kw of (tagEntry.keywords || [])) {
+      if (kw.length >= 4 && gWords.has(kw)) score += 3;
     }
 
     if (gEntry.lastModified && tagEntry.lastModified) {
       const diffSec = Math.abs(gEntry.lastModified - tagEntry.lastModified) / 1000;
-      if (diffSec < 60) score += 2;
-      else if (diffSec < 300) score += 1;
+      if (diffSec < 45) score += 3;
+      else if (diffSec < 180) score += 1.5;
     }
 
-    const hasTagAlready = garmentBatch.entries.some(e => e.role === "tag");
-    if (!hasTagAlready) score += 1.5;
+    const tagCountOnGarment = garmentBatch.entries.filter(e => e.role === "tag").length;
+    if (tagCountOnGarment === 0) score += 2;
+    else score -= tagCountOnGarment * 2;
 
     return score;
   }
@@ -696,7 +733,7 @@ Réponds UNIQUEMENT avec un JSON valide :
     const allEntries = batchQueue.flatMap(b => b.entries);
     document.getElementById("btnMatchTags").disabled = true;
     if (!isRunning) document.getElementById("btnStart").disabled = true;
-    log(`🧩 Appariement de ${allEntries.length} photo(s) (tout ordre) : séparation vêtements / étiquettes...`);
+    log(`🧩 Appariement de ${allEntries.length} photo(s) (tout ordre) : analyse des attributs...`);
 
     try {
       const garmentBatches = [];
@@ -706,6 +743,10 @@ Réponds UNIQUEMENT avec un JSON valide :
         if (isPaused) break;
         const info = await inspectPhotoAttributes(entry, pool);
         entry.summary = info.label;
+        entry.brand = info.brand;
+        entry.garmentType = info.garmentType;
+        entry.color = info.color;
+        entry.size = info.size;
         entry.keywords = info.keywords;
         if (info.isTag) {
           entry.role = "tag";
@@ -736,7 +777,7 @@ Réponds UNIQUEMENT avec un JSON valide :
         }
         garmentBatches[bestIdx].entries.push(tag);
         matchedCount++;
-        log(`🏷️ "${tag.filename}" (${tag.summary}) → reliée à "${garmentBatches[bestIdx].entries[0].filename}" (${garmentBatches[bestIdx].entries[0].summary}).`);
+        log(`🏷️ "${tag.filename}" (${tag.summary}) → reliée à "${garmentBatches[bestIdx].entries[0].filename}" (${garmentBatches[bestIdx].entries[0].summary}, score ${bestScore}).`);
       }
 
       batchQueue = garmentBatches;
