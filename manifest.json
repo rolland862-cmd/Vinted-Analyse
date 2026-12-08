@@ -1,7 +1,8 @@
 {
+  "id": "./",
   "name": "Vinted Batch Studio",
   "short_name": "Vinted Studio",
-  "description": "Générateur d'annonces Vinted par lot via IA (Gemini, Mistral, OpenAI, Grok) avec sauvegarde locale.",
+  "description": "Générateur d'annonces Vinted par lot via IA (Gemini, Mistral, OpenAI, Grok) avec regroupement multi-photos et sauvegarde locale.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -11,16 +12,16 @@
   "lang": "fr",
   "icons": [
     {
-      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='38' fill='%2309b1ba'/%3E%3Ctext x='96' y='124' font-size='96' text-anchor='middle' fill='%23041314' font-family='sans-serif' font-weight='bold'%3EV%3C/text%3E%3C/svg%3E",
+      "src": "./icon-192-2.png",
       "sizes": "192x192",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "type": "image/png",
+      "purpose": "any"
     },
     {
-      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='100' fill='%2309b1ba'/%3E%3Ctext x='256' y='330' font-size='256' text-anchor='middle' fill='%23041314' font-family='sans-serif' font-weight='bold'%3EV%3C/text%3E%3C/svg%3E",
+      "src": "./icon-512-2.png",
       "sizes": "512x512",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "type": "image/png",
+      "purpose": "any"
     }
   ]
 }
