@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vinted Batch Studio — Générateur IA Multi-API</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-hover: #263348;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #09b1ba; /* Couleur Vinted */
+      --primary-hover: #07959d;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 16px;
+    }
+
+    .container { max-width: 1200px; margin: 0 auto; }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 20px;
+    }
+
+    h1 { font-size: 1.4rem; display: flex; align-items: center; gap: 10px; }
+    .badge {
+      background: var(--primary);
+      color: #000;
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    @media (max-width: 850px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+
+    .panel h2 {
+      font-size: 1.05rem;
+      margin-bottom: 12px;
+      color: var(--primary);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .api-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    @media (max-width: 600px) { .api-grid { grid-template-columns: 1fr; } }
+
+    .field { margin-bottom: 10px; }
+    .field label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .field input, .field textarea, .field select {
+      width: 100%;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.85rem;
+      font-family: inherit;
+    }
+    .field textarea { resize: vertical; min-height: 54px; font-family: monospace; font-size: 0.78rem; }
+
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    button, .file-label {
+      background: var(--primary);
+      color: #041314;
+      border: none;
+      border-radius: 8px;
+      padding: 9px 14px;
+      font-weight: 600;
+      font-size: 0.88rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: 0.15s;
+    }
+    button:hover, .file-label:hover { background: var(--primary-hover); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.secondary { background: #334155; color: var(--text); }
+    button.secondary:hover { background: #475569; }
+    button.danger { background: var(--danger); color: #fff; }
+    button.success { background: var(--success); color: #041314; }
+
+    input[type="file"] { display: none; }
+
+    .progress-box {
+      margin-top: 14px;
+      background: #0f172a;
+      border-radius: 8px;
+      padding: 12px;
+      border: 1px solid var(--border);
+    }
+    .progress-bar-bg {
+      width: 100%;
+      height: 10px;
+      background: #334155;
+      border-radius: 99px;
+      overflow: hidden;
+      margin: 8px 0;
+    }
+    .progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--primary);
+      transition: width 0.25s;
+    }
+    .stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+    .stats strong { color: var(--text); }
+
+    .log-box {
+      margin-top: 10px;
+      font-family: monospace;
+      font-size: 0.78rem;
+      color: #cbd5e1;
+      background: #090d16;
+      padding: 8px;
+      border-radius: 6px;
+      max-height: 95px;
+      overflow-y: auto;
+    }
+
+    /* Liste des résultats */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .search-input {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 12px;
+      border-radius: 8px;
+      min-width: 240px;
+    }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+      gap: 16px;
+    }
+
+    .item-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .item-header {
+      display: flex;
+      gap: 12px;
+      padding: 12px;
+      background: #162032;
+      border-bottom: 1px solid var(--border);
+    }
+    .item-thumb {
+      width: 78px;
+      height: 78px;
+      object-fit: cover;
+      border-radius: 8px;
+      background: #0f172a;
+      flex-shrink: 0;
+    }
+    .item-meta { flex: 1; min-width: 0; }
+    .item-filename {
+      font-size: 0.75rem;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .item-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 6px;
+    }
+    .tag {
+      font-size: 0.72rem;
+      background: #334155;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+    .tag.price { background: rgba(16, 185, 129, 0.2); color: #34d399; font-weight: 700; }
+    .tag.api { background: rgba(9, 177, 186, 0.2); color: var(--primary); }
+
+    .item-body { padding: 12px; flex: 1; display: flex; flex-direction: column; gap: 8px; }
+    .item-title-input {
+      width: 100%;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-weight: 600;
+      padding: 6px 8px;
+      border-radius: 6px;
+      font-size: 0.9rem;
+    }
+    .item-desc-input {
+      width: 100%;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      color: #e2e8f0;
+      padding: 8px;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      min-height: 135px;
+      resize: vertical;
+      font-family: inherit;
+    }
+    .item-actions {
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 10px 12px;
+      border-top: 1px solid var(--border);
+      background: #162032;
+    }
+    .item-actions button { padding: 6px 10px; font-size: 0.8rem; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>👕 Vinted Batch Studio <span class="badge">Multi-API & Local DB</span></h1>
+    <div class="btn-row">
+      <button class="success" onclick="exportCSV()">📊 Exporter CSV</button>
+      <button class="secondary" onclick="exportTXT()">📄 Exporter TXT</button>
+      <button class="danger" onclick="clearAllDB()">🗑️ Vider la base</button>
+    </div>
+  </header>
+
+  <div class="grid-2">
+    <!-- PANNEAU 1 : CONFIGURATION MULTI-API -->
+    <div class="panel">
+      <h2>
+        <span>1. Clés API & Modèles (Stockage Local)</span>
+        <button class="secondary" style="padding:4px 10px;font-size:0.78rem;" onclick="saveConfig()">💾 Sauvegarder</button>
+      </h2>
+
+      <div class="api-grid">
+        <div class="field">
+          <label>Gemini API Keys (1/ligne) <span>Google AI</span></label>
+          <textarea id="keys_gemini" placeholder="AIzaSy..."></textarea>
+          <input id="model_gemini" value="gemini-2.5-flash" placeholder="Modèle Gemini" style="margin-top:4px;">
+        </div>
+
+        <div class="field">
+          <label>Mistral API Keys (1/ligne) <span>Mistral AI</span></label>
+          <textarea id="keys_mistral" placeholder="Clé Mistral..."></textarea>
+          <input id="model_mistral" value="mistral-small-latest" placeholder="Modèle Mistral" style="margin-top:4px;">
+        </div>
+
+        <div class="field">
+          <label>OpenAI API Keys (1/ligne) <span>GPT Vision</span></label>
+          <textarea id="keys_openai" placeholder="sk-..."></textarea>
+          <input id="model_openai" value="gpt-4o-mini" placeholder="Modèle OpenAI" style="margin-top:4px;">
+        </div>
+
+        <div class="field">
+          <label>Grok API Keys (1/ligne) <span>xAI</span></label>
+          <textarea id="keys_grok" placeholder="xai-..."></textarea>
+          <input id="model_grok" value="grok-2-vision-1212" placeholder="Modèle Grok" style="margin-top:4px;">
+        </div>
+      </div>
+
+      <div class="api-grid" style="margin-top:6px;">
+        <div class="field">
+          <label>Stratégie de répartition</label>
+          <select id="strategy">
+            <option value="round_robin">🔄 Rotation (Alterner entre toutes les clés)</option>
+            <option value="fallback">⚡ Priorité (Gemini → Mistral → Grok → OpenAI)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Pause entre chaque photo (ms)</label>
+          <input type="number" id="delay_ms" value="1500" min="0" step="250">
+        </div>
+      </div>
+    </div>
+
+    <!-- PANNEAU 2 : IMPORT DOSSIER & FILE D'ATTENTE -->
+    <div class="panel">
+      <h2>2. Traitement par lot (Dossier ou Photos)</h2>
+
+      <div class="field">
+        <label>Consigne personnalisée (optionnel)</label>
+        <input id="custom_note" placeholder="Ex: Lot d'été, envoi rapide sous 24h via Mondial Relay, pas d'échange...">
+      </div>
+
+      <div class="btn-row">
+        <label class="file-label">
+          📁 Sélectionner un dossier (300+ photos)
+          <input type="file" id="folderInput" webkitdirectory directory multiple accept="image/*">
+        </label>
+        <label class="file-label" style="background:#334155;color:#fff;">
+          🖼️ Sélectionner des fichiers
+          <input type="file" id="filesInput" multiple accept="image/*">
+        </label>
+      </div>
+
+      <div class="btn-row" style="margin-top:12px;">
+        <button id="btnStart" onclick="startQueue()" disabled>▶️ Démarrer l'analyse</button>
+        <button id="btnPause" class="secondary" onclick="pauseQueue()" disabled>⏸️ Pause</button>
+      </div>
+
+      <div class="progress-box">
+        <div class="stats">
+          <span>File d'attente : <strong id="statQueue">0</strong></span>
+          <span>Traités : <strong id="statDone">0</strong></span>
+          <span>Erreurs : <strong id="statErr">0</strong></span>
+          <span>Sauvegardés en DB : <strong id="statSaved">0</strong></span>
+        </div>
+        <div class="progress-bar-bg">
+          <div class="progress-bar-fill" id="progressBar"></div>
+        </div>
+        <div class="log-box" id="logBox">Prêt. Configure tes clés API puis sélectionne un dossier de photos.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- LISTE DES ANNONCES GÉNÉRÉES -->
+  <div class="toolbar">
+    <h2 style="font-size:1.1rem;">📦 Annonces générées (<span id="totalCount">0</span>)</h2>
+    <input type="text" class="search-input" id="searchInput" placeholder="🔍 Filtrer par marque, titre, couleur..." oninput="renderCards()">
+  </div>
+
+  <div class="cards-grid" id="cardsGrid"></div>
+</div>
+
+<script>
+  // ==========================================
+  // 1. GESTION DE LA BASE DE DONNÉES (IndexedDB)
+  // ==========================================
+  const DB_NAME = "VintedBatchStudioDB";
+  const STORE_NAME = "annonces";
+  let db;
+  let savedItems = [];
+
+  function initDB() {
+    return new Promise((resolve, reject) => {
+      const req = indexedDB.open(DB_NAME, 1);
+      req.onupgradeneeded = (e) => {
+        const database = e.target.result;
+        if (!database.objectStoreNames.contains(STORE_NAME)) {
+          database.createObjectStore(STORE_NAME, { keyPath: "id", autoIncrement: true });
+        }
+      };
+      req.onsuccess = (e) => {
+        db = e.target.result;
+        loadAllFromDB().then(resolve);
+      };
+      req.onerror = (e) => reject(e);
+    });
+  }
+
+  function saveItemToDB(item) {
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, "readwrite");
+      const store = tx.objectStore(STORE_NAME);
+      const req = item.id ? store.put(item) : store.add(item);
+      req.onsuccess = () => {
+        item.id = req.result;
+        resolve(item);
+      };
+      req.onerror = reject;
+    });
+  }
+
+  function deleteItemFromDB(id) {
+    return new Promise((resolve) => {
+      const tx = db.transaction(STORE_NAME, "readwrite");
+      tx.objectStore(STORE_NAME).delete(id);
+      tx.oncomplete = () => {
+        savedItems = savedItems.filter(i => i.id !== id);
+        updateSavedStats();
+        renderCards();
+        resolve();
+      };
+    });
+  }
+
+  function loadAllFromDB() {
+    return new Promise((resolve) => {
+      const tx = db.transaction(STORE_NAME, "readonly");
+      const req = tx.objectStore(STORE_NAME).getAll();
+      req.onsuccess = () => {
+        savedItems = req.result.reverse(); // Plus récents en premier
+        updateSavedStats();
+        renderCards();
+        resolve();
+      };
+    });
+  }
+
+  function clearAllDB() {
+    if (!confirm("Supprimer toutes les annonces sauvegardées dans le navigateur ?")) return;
+    const tx = db.transaction(STORE_NAME, "readwrite");
+    tx.objectStore(STORE_NAME).clear();
+    tx.oncomplete = () => {
+      savedItems = [];
+      updateSavedStats();
+      renderCards();
+      log("Base de données locale vidée.");
+    };
+  }
+
+  // ==========================================
+  // 2. CONFIGURATION & MULTI-CLÉS API
+  // ==========================================
+  const CONFIG_FIELDS = [
+    "keys_gemini", "model_gemini",
+    "keys_mistral", "model_mistral",
+    "keys_openai", "model_openai",
+    "keys_grok", "model_grok",
+    "strategy", "delay_ms", "custom_note"
+  ];
+
+  function saveConfig() {
+    const cfg = {};
+    CONFIG_FIELDS.forEach(id => cfg[id] = document.getElementById(id).value);
+    localStorage.setItem("vinted_studio_cfg", JSON.stringify(cfg));
+    log("✅ Configuration sauvegardée localement.");
+  }
+
+  function loadConfig() {
+    const raw = localStorage.getItem("vinted_studio_cfg");
+    if (!raw) return;
+    try {
+      const cfg = JSON.parse(raw);
+      CONFIG_FIELDS.forEach(id => {
+        if (cfg[id] !== undefined) document.getElementById(id).value = cfg[id];
+      });
+    } catch (e) {}
+  }
+
+  function getKeyPool() {
+    const pool = [];
+    const providers = [
+      { name: "gemini", keysId: "keys_gemini", modelId: "model_gemini" },
+      { name: "mistral", keysId: "keys_mistral", modelId: "model_mistral" },
+      { name: "grok", keysId: "keys_grok", modelId: "model_grok" },
+      { name: "openai", keysId: "keys_openai", modelId: "model_openai" }
+    ];
+
+    providers.forEach(p => {
+      const model = document.getElementById(p.modelId).value.trim();
+      const lines = document.getElementById(p.keysId).value
+        .split("\n")
+        .map(k => k.trim())
+        .filter(k => k.length > 5);
+      lines.forEach((key, idx) => {
+        pool.push({
+          provider: p.name,
+          key,
+          model,
+          label: `${p.name.toUpperCase()} #${idx + 1}`,
+          cooldownUntil: 0
+        });
+      });
+    });
+    return pool;
+  }
+
+  // ==========================================
+  // 3. PROMPT VINTED & CONNECTEURS API
+  // ==========================================
+  function buildPrompt() {
+    const note = document.getElementById("custom_note").value.trim();
+    return `Tu es un expert de la vente de vêtements de seconde main sur Vinted.
+Analyse cette photo de vêtement et génère une annonce complète, vendeuse et honnête en français.
+${note ? "Consigne supplémentaire du vendeur : " + note : ""}
+
+Réponds UNIQUEMENT avec un objet JSON valide (sans balises markdown \`\`\`json) ayant exactement cette structure :
+{
+  "titre": "Titre accrocheur optimisé recherche Vinted (Type + Marque + Couleur + Détail/Coupe)",
+  "marque": "Marque détectée ou 'Sans marque / Non visible'",
+  "taille": "Taille lisible sur étiquette ou 'Non visible'",
+  "couleur": "Couleur(s) principale(s)",
+  "etat": "Très bon état / Bon état / Neuf sans étiquette (selon l'aspect visuel)",
+  "prix_estime": "Ex: 12 €",
+  "description": "Description détaillée avec émojis sobres : présentation du vêtement, coupe, matière apparente, détails, état général, invitation à demander les mesures et mention d'envoi rapide.",
+  "hashtags": "#vinted #mode #vetement ..."
+}`;
+  }
+
+  async function callProviderAPI(slot, base64DataUrl) {
+    const base64Clean = base64DataUrl.split(",")[1];
+    const prompt = buildPrompt();
+
+    if (slot.provider === "gemini") {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(slot.model)}:generateContent?key=${encodeURIComponent(slot.key)}`;
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{
+            parts: [
+              { text: prompt },
+              { inline_data: { mime_type: "image/jpeg", data: base64Clean } }
+            ]
+          }],
+          generationConfig: {
+            temperature: 0.4,
+            response_mime_type: "application/json"
+          }
+        })
+      });
+      if (!res.ok) throw { status: res.status, message: await res.text() };
+      const data = await res.json();
+      return data.candidates[0].content.parts[0].text;
+    }
+
+    // Connecteur unifié compatible OpenAI / Mistral / Grok
+    let endpoint = "https://api.openai.com/v1/chat/completions";
+    if (slot.provider === "mistral") endpoint = "https://api.mistral.ai/v1/chat/completions";
+    if (slot.provider === "grok") endpoint = "https://api.x.ai/v1/chat/completions";
+
+    const body = {
+      model: slot.model,
+      temperature: 0.4,
+      messages: [
+        {
+          role: "user",
+          content: [
+            { type: "text", text: prompt },
+            { type: "image_url", image_url: { url: base64DataUrl } }
+          ]
+        }
+      ]
+    };
+
+    if (slot.provider === "openai" || slot.provider === "mistral") {
+      body.response_format = { type: "json_object" };
+    }
+
+    const res = await fetch(endpoint, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${slot.key}`
+      },
+      body: JSON.stringify(body)
+    });
+
+    if (!res.ok) throw { status: res.status, message: await res.text() };
+    const data = await res.json();
+    return data.choices[0].message.content;
+  }
+
+  function parseAIJson(rawText) {
+    const cleaned = rawText.replace(/```json/gi, "").replace(/```/g, "").trim();
+    return JSON.parse(cleaned);
+  }
+
+  // ==========================================
+  // 4. COMPRESSION D'IMAGE & FILE D'ATTENTE
+  // ==========================================
+  let fileQueue = [];
+  let isRunning = false;
+  let isPaused = false;
+  let doneCount = 0;
+  let errorCount = 0;
+  let roundRobinIndex = 0;
+
+  function handleFilesSelected(fileList) {
+    const images = Array.from(fileList).filter(f => f.type.startsWith("image/"));
+    // Tri alphabétique naturel par chemin/nom de fichier
+    images.sort((a, b) => (a.webkitRelativePath || a.name).localeCompare(b.webkitRelativePath || b.name));
+
+    // Éviter de retraiter les fichiers déjà présents dans la DB (reprise après pause/fermeture)
+    const existingNames = new Set(savedItems.map(i => i.filename));
+    const filtered = images.filter(f => !existingNames.has(f.webkitRelativePath || f.name));
+
+    fileQueue = filtered;
+    doneCount = 0;
+    errorCount = 0;
+    updateProgressUI();
+
+    const skipped = images.length - filtered.length;
+    log(`📁 ${images.length} images trouvées (${skipped} déjà traitées ignorées, ${filtered.length} prêtes).`);
+    document.getElementById("btnStart").disabled = filtered.length === 0;
+  }
+
+  document.getElementById("folderInput").addEventListener("change", (e) => handleFilesSelected(e.target.files));
+  document.getElementById("filesInput").addEventListener("change", (e) => handleFilesSelected(e.target.files));
+
+  function compressImageToJpeg(file, maxDim = 1024, quality = 0.82) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      const url = URL.createObjectURL(file);
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        let { width, height } = img;
+        if (width > maxDim || height > maxDim) {
+          if (width > height) {
+            height = Math.round((height * maxDim) / width);
+            width = maxDim;
+          } else {
+            width = Math.round((width * maxDim) / height);
+            height = maxDim;
+          }
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, width, height);
+
+        const fullBase64 = canvas.toDataURL("image/jpeg", quality);
+
+        // Miniature légère pour stockage DB fluide sur 300+ fiches
+        const thumbCanvas = document.createElement("canvas");
+        const tScale = 180 / Math.max(width, height);
+        thumbCanvas.width = Math.round(width * tScale);
+        thumbCanvas.height = Math.round(height * tScale);
+        thumbCanvas.getContext("2d").drawImage(canvas, 0, 0, thumbCanvas.width, thumbCanvas.height);
+        const thumbBase64 = thumbCanvas.toDataURL("image/jpeg", 0.7);
+
+        resolve({ fullBase64, thumbBase64 });
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        reject(new Error("Image illisible"));
+      };
+      img.src = url;
+    });
+  }
+
+  async function processSingleFileWithPool(file, pool) {
+    const { fullBase64, thumbBase64 } = await compressImageToJpeg(file);
+    const strategy = document.getElementById("strategy").value;
+
+    // Essayer jusqu'à faire le tour de toutes les clés disponibles
+    for (let attempt = 0; attempt < pool.length * 2; attempt++) {
+      const now = Date.now();
+      const available = pool.filter(s => s.cooldownUntil <= now);
+
+      if (available.length === 0) {
+        const nextReady = Math.min(...pool.map(s => s.cooldownUntil));
+        const waitMs = Math.max(2000, nextReady - now + 500);
+        log(`⏳ Toutes les clés sont en pause quota. Attente ${(waitMs / 1000).toFixed(1)}s...`);
+        await sleep(waitMs);
+        continue;
+      }
+
+      let slot;
+      if (strategy === "round_robin") {
+        slot = available[roundRobinIndex % available.length];
+        roundRobinIndex++;
+      } else {
+        slot = available[0];
+      }
+
+      try {
+        const rawResponse = await callProviderAPI(slot, fullBase64);
+        const parsed = parseAIJson(rawResponse);
+
+        const fullDesc = `${parsed.description || ""}\n\n📏 Taille : ${parsed.taille || "Non précisée"}\n🏷️ Marque : ${parsed.marque || "Non précisée"}\n✨ État : ${parsed.etat || "Très bon état"}\n\n${parsed.hashtags || ""}`.trim();
+
+        const record = {
+          filename: file.webkitRelativePath || file.name,
+          thumb: thumbBase64,
+          titre: parsed.titre || file.name,
+          marque: parsed.marque || "",
+          taille: parsed.taille || "",
+          couleur: parsed.couleur || "",
+          etat: parsed.etat || "",
+          prix: parsed.prix_estime || "",
+          description: fullDesc,
+          apiUsed: slot.label,
+          createdAt: new Date().toISOString()
+        };
+
+        await saveItemToDB(record);
+        savedItems.unshift(record);
+        return record;
+
+      } catch (err) {
+        if (err.status === 429) {
+          slot.cooldownUntil = Date.now() + 20000; // Pause 20s sur cette clé
+          log(`⚠️ Quota 429 sur ${slot.label} → bascule sur une autre clé.`);
+        } else {
+          log(`❌ Erreur ${slot.label} (${err.status || "Réseau"}) : ${String(err.message || err).slice(0, 90)}`);
+          slot.cooldownUntil = Date.now() + 5000;
+        }
+      }
+    }
+    throw new Error("Échec après essai de toutes les clés API.");
+  }
+
+  async function startQueue() {
+    saveConfig();
+    const pool = getKeyPool();
+    if (pool.length === 0) {
+      alert("Ajoute au moins une clé API (Gemini, Mistral, OpenAI ou Grok) avant de démarrer.");
+      return;
+    }
+
+    isRunning = true;
+    isPaused = false;
+    document.getElementById("btnStart").disabled = true;
+    document.getElementById("btnPause").disabled = false;
+
+    const delayMs = parseInt(document.getElementById("delay_ms").value || "1000", 10);
+
+    while (fileQueue.length > 0 && !isPaused) {
+      const currentFile = fileQueue.shift();
+      const labelName = currentFile.webkitRelativePath || currentFile.name;
+      log(`🔄 Analyse de : ${labelName}...`);
+
+      try {
+        const res = await processSingleFileWithPool(currentFile, pool);
+        doneCount++;
+        log(`✅ [${res.apiUsed}] ${res.titre}`);
+        updateSavedStats();
+        renderCards();
+      } catch (e) {
+        errorCount++;
+        log(`❌ Abandon pour ${labelName} : ${e.message}`);
+      }
+
+      updateProgressUI();
+      if (fileQueue.length > 0 && !isPaused && delayMs > 0) {
+        await sleep(delayMs);
+      }
+    }
+
+    isRunning = false;
+    document.getElementById("btnPause").disabled = true;
+    document.getElementById("btnStart").disabled = fileQueue.length === 0;
+    if (!isPaused) log("🎉 Traitement du lot terminé !");
+  }
+
+  function pauseQueue() {
+    isPaused = true;
+    document.getElementById("btnPause").disabled = true;
+    document.getElementById("btnStart").disabled = false;
+    log("⏸️ File d'attente mise en pause. Tu peux reprendre quand tu veux.");
+  }
+
+  // ==========================================
+  // 5. AFFICHAGE, ÉDITION & EXPORTS
+  // ==========================================
+  function renderCards() {
+    const query = document.getElementById("searchInput").value.toLowerCase().trim();
+    const grid = document.getElementById("cardsGrid");
+
+    const filtered = savedItems.filter(item =>
+      !query ||
+      (item.titre || "").toLowerCase().includes(query) ||
+      (item.marque || "").toLowerCase().includes(query) ||
+      (item.description || "").toLowerCase().includes(query) ||
+      (item.filename || "").toLowerCase().includes(query)
+    );
+
+    grid.innerHTML = filtered.map(item => `
+      <div class="item-card">
+        <div class="item-header">
+          <img class="item-thumb" src="${item.thumb}" alt="">
+          <div class="item-meta">
+            <div class="item-filename" title="${escapeHtml(item.filename)}">${escapeHtml(item.filename)}</div>
+            <div class="item-tags">
+              ${item.prix ? `<span class="tag price">${escapeHtml(item.prix)}</span>` : ""}
+              ${item.taille ? `<span class="tag">Taille: ${escapeHtml(item.taille)}</span>` : ""}
+              ${item.marque ? `<span class="tag">${escapeHtml(item.marque)}</span>` : ""}
+              <span class="tag api">${escapeHtml(item.apiUsed || "")}</span>
+            </div>
+          </div>
+        </div>
+        <div class="item-body">
+          <input class="item-title-input" value="${escapeHtml(item.titre)}" onchange="updateField(${item.id}, 'titre', this.value)">
+          <textarea class="item-desc-input" onchange="updateField(${item.id}, 'description', this.value)">${escapeHtml(item.description)}</textarea>
+        </div>
+        <div class="item-actions">
+          <button onclick="copyAnnonce(${item.id}, this)">📋 Copier l'annonce</button>
+          <button class="secondary" onclick="copyTitle(${item.id}, this)">Titre seul</button>
+          <button class="danger" onclick="deleteItemFromDB(${item.id})">🗑️</button>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  async function updateField(id, field, value) {
+    const item = savedItems.find(i => i.id === id);
+    if (!item) return;
+    item[field] = value;
+    await saveItemToDB(item);
+  }
+
+  function copyAnnonce(id, btn) {
+    const item = savedItems.find(i => i.id === id);
+    if (!item) return;
+    const text = `${item.titre}\n\n${item.description}`;
+    navigator.clipboard.writeText(text);
+    const old = btn.innerText;
+    btn.innerText = "✅ Copié !";
+    setTimeout(() => btn.innerText = old, 1400);
+  }
+
+  function copyTitle(id, btn) {
+    const item = savedItems.find(i => i.id === id);
+    if (!item) return;
+    navigator.clipboard.writeText(item.titre);
+    const old = btn.innerText;
+    btn.innerText = "✅";
+    setTimeout(() => btn.innerText = old, 1200);
+  }
+
+  function exportCSV() {
+    if (savedItems.length === 0) return alert("Aucune annonce à exporter.");
+    const headers = ["Fichier", "Titre", "Marque", "Taille", "Couleur", "Etat", "Prix_Estime", "Description", "API"];
+    const rows = savedItems.slice().reverse().map(i => [
+      i.filename, i.titre, i.marque, i.taille, i.couleur, i.etat, i.prix, i.description, i.apiUsed
+    ].map(val => `"${String(val || "").replace(/"/g, '""')}"`).join(";"));
+
+    const csvContent = "\uFEFF" + [headers.join(";"), ...rows].join("\n");
+    downloadBlob(csvContent, `vinted_annonces_${dateStamp()}.csv`, "text/csv;charset=utf-8;");
+  }
+
+  function exportTXT() {
+    if (savedItems.length === 0) return alert("Aucune annonce à exporter.");
+    const txt = savedItems.slice().reverse().map((i, idx) =>
+      `==============================\n#${idx + 1} | FICHIER : ${i.filename} | PRIX : ${i.prix}\nTITRE : ${i.titre}\n------------------------------\n${i.description}\n`
+    ).join("\n");
+    downloadBlob(txt, `vinted_annonces_${dateStamp()}.txt`, "text/plain;charset=utf-8;");
+  }
+
+  // Utilitaires
+  function updateProgressUI() {
+    const total = doneCount + errorCount + fileQueue.length;
+    document.getElementById("statQueue").innerText = fileQueue.length;
+    document.getElementById("statDone").innerText = doneCount;
+    document.getElementById("statErr").innerText = errorCount;
+    const pct = total > 0 ? Math.round(((doneCount + errorCount) / total) * 100) : 0;
+    document.getElementById("progressBar").style.width = pct + "%";
+  }
+
+  function updateSavedStats() {
+    document.getElementById("statSaved").innerText = savedItems.length;
+    document.getElementById("totalCount").innerText = savedItems.length;
+  }
+
+  function log(msg) {
+    const box = document.getElementById("logBox");
+    const time = new Date().toLocaleTimeString();
+    box.innerHTML = `[${time}] ${escapeHtml(msg)}<br>` + box.innerHTML;
+  }
+
+  function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+  function dateStamp() { return new Date().toISOString().slice(0, 10); }
+  function escapeHtml(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+  function downloadBlob(content, filename, type) {
+    const blob = new Blob([content], { type });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  // Démarrage
+  loadConfig();
+  initDB();
+</script>
+</body>
+</html>
