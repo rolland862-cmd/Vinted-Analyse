@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Vinted Batch Studio — Multi-API (Groq, OpenRouter, Mistral, Cerebras, Gemini)</title>
+  <title>Vinted Batch Studio — Auto-détection Modèles & Multi-API</title>
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#09b1ba" />
   <style>
@@ -21,12 +21,9 @@
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.5;
-      padding: 16px;
+      background: var(--bg); color: var(--text); line-height: 1.5; padding: 16px;
     }
-    .container { max-width: 1220px; margin: 0 auto; }
+    .container { max-width: 1240px; margin: 0 auto; }
     header {
       display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
       gap: 12px; padding-bottom: 16px; border-bottom: 1px solid var(--border); margin-bottom: 20px;
@@ -36,7 +33,7 @@
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
     @media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
     .panel { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
-    .panel h2 { font-size: 1.02rem; margin-bottom: 12px; color: var(--primary); display: flex; justify-content: space-between; align-items: center; }
+    .panel h2 { font-size: 1.02rem; margin-bottom: 12px; color: var(--primary); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
     .api-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     @media (max-width: 600px) { .api-grid { grid-template-columns: 1fr; } }
     .field { margin-bottom: 10px; }
@@ -45,7 +42,10 @@
       width: 100%; background: #0f172a; border: 1px solid var(--border); color: var(--text);
       border-radius: 8px; padding: 8px 10px; font-size: 0.84rem; font-family: inherit;
     }
-    .field textarea { resize: vertical; min-height: 50px; font-family: monospace; font-size: 0.76rem; }
+    .field textarea { resize: vertical; min-height: 48px; font-family: monospace; font-size: 0.76rem; }
+    .model-row { display: flex; gap: 6px; margin-top: 4px; align-items: center; }
+    .model-row input { flex: 1; margin-top: 0 !important; }
+    .btn-mini { padding: 7px 9px !important; font-size: 0.76rem !important; white-space: nowrap; }
     .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
     button, .file-label {
       background: var(--primary); color: #041314; border: none; border-radius: 8px;
@@ -65,7 +65,7 @@
     .stats strong { color: var(--text); }
     .log-box {
       margin-top: 10px; font-family: monospace; font-size: 0.76rem; color: #cbd5e1;
-      background: #090d16; padding: 8px; border-radius: 6px; max-height: 110px; overflow-y: auto;
+      background: #090d16; padding: 8px; border-radius: 6px; max-height: 120px; overflow-y: auto;
     }
     .toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; }
     .search-input { background: var(--card); border: 1px solid var(--border); color: var(--text); padding: 8px 12px; border-radius: 8px; min-width: 240px; }
@@ -91,7 +91,7 @@
 <body>
 <div class="container">
   <header>
-    <h1>👕 Vinted Batch Studio <span class="badge">Groq • OpenRouter • Mistral • Cerebras • Gemini</span></h1>
+    <h1>👕 Vinted Batch Studio <span class="badge">Auto-Modèles & Multi-API</span></h1>
     <div class="btn-row">
       <button class="success" onclick="exportCSV()">📊 Exporter CSV</button>
       <button class="secondary" onclick="exportTXT()">📄 Exporter TXT</button>
@@ -102,39 +102,62 @@
   <div class="grid-2">
     <div class="panel">
       <h2>
-        <span>1. Clés API & Modèles (Stockage Local)</span>
-        <button class="secondary" style="padding:4px 10px;font-size:0.78rem;" onclick="saveConfig()">💾 Sauvegarder</button>
+        <span>1. Clés API & Auto-détection Modèles</span>
+        <div class="btn-row" style="margin-top:0;">
+          <button class="secondary btn-mini" onclick="detectAllModels()">🔍 Détecter tous</button>
+          <button class="secondary btn-mini" onclick="saveConfig()">💾 Sauvegarder</button>
+        </div>
       </h2>
 
       <div class="api-grid">
         <div class="field">
           <label>Groq (<code>gsk_...</code>) <span>1/ligne</span></label>
           <textarea id="keys_groq" placeholder="gsk_..."></textarea>
-          <input id="model_groq" value="llama-3.2-90b-vision-preview" placeholder="Modèle Vision Groq" style="margin-top:4px;">
+          <div class="model-row">
+            <input id="model_groq" value="" placeholder="Auto-détecté ou modèle Groq">
+            <button type="button" class="secondary btn-mini" onclick="detectModelsFor('groq')">🔍</button>
+          </div>
+          <select id="list_groq" style="display:none;margin-top:4px;" onchange="applySelectedModel('groq', this.value)"></select>
         </div>
 
         <div class="field">
           <label>OpenRouter (<code>sk-or-v1-...</code>) <span>1/ligne</span></label>
           <textarea id="keys_openrouter" placeholder="sk-or-v1-..."></textarea>
-          <input id="model_openrouter" value="openrouter/free" placeholder="Modèle OpenRouter" style="margin-top:4px;">
+          <div class="model-row">
+            <input id="model_openrouter" value="openrouter/free" placeholder="Auto-détecté ou modèle OpenRouter">
+            <button type="button" class="secondary btn-mini" onclick="detectModelsFor('openrouter')">🔍</button>
+          </div>
+          <select id="list_openrouter" style="display:none;margin-top:4px;" onchange="applySelectedModel('openrouter', this.value)"></select>
         </div>
 
         <div class="field">
           <label>Mistral (<code>mstrl_...</code>) <span>1/ligne</span></label>
           <textarea id="keys_mistral" placeholder="mstrl_..."></textarea>
-          <input id="model_mistral" value="mistral-small-latest" placeholder="Modèle Mistral" style="margin-top:4px;">
+          <div class="model-row">
+            <input id="model_mistral" value="" placeholder="Auto-détecté ou modèle Mistral">
+            <button type="button" class="secondary btn-mini" onclick="detectModelsFor('mistral')">🔍</button>
+          </div>
+          <select id="list_mistral" style="display:none;margin-top:4px;" onchange="applySelectedModel('mistral', this.value)"></select>
         </div>
 
         <div class="field">
           <label>Cerebras (<code>csk-...</code>) <span>1/ligne</span></label>
           <textarea id="keys_cerebras" placeholder="csk-..."></textarea>
-          <input id="model_cerebras" value="llama3.1-8b" placeholder="Modèle Cerebras" style="margin-top:4px;">
+          <div class="model-row">
+            <input id="model_cerebras" value="" placeholder="Auto-détecté ou modèle Cerebras">
+            <button type="button" class="secondary btn-mini" onclick="detectModelsFor('cerebras')">🔍</button>
+          </div>
+          <select id="list_cerebras" style="display:none;margin-top:4px;" onchange="applySelectedModel('cerebras', this.value)"></select>
         </div>
 
         <div class="field" style="grid-column: 1 / -1;">
           <label>Gemini (<code>AIza...</code> ou <code>AQ....</code>) <span>1/ligne</span></label>
           <textarea id="keys_gemini" placeholder="AIza... ou AQ...."></textarea>
-          <input id="model_gemini" value="gemini-2.5-flash" placeholder="Modèle Gemini" style="margin-top:4px;">
+          <div class="model-row">
+            <input id="model_gemini" value="" placeholder="Auto-détecté ou modèle Gemini">
+            <button type="button" class="secondary btn-mini" onclick="detectModelsFor('gemini')">🔍</button>
+          </div>
+          <select id="list_gemini" style="display:none;margin-top:4px;" onchange="applySelectedModel('gemini', this.value)"></select>
         </div>
       </div>
 
@@ -198,7 +221,7 @@
         <div class="progress-bar-bg">
           <div class="progress-bar-fill" id="progressBar"></div>
         </div>
-        <div class="log-box" id="logBox">Prêt. Colle tes clés selon leur préfixe (gsk_, sk-or-v1-, mstrl_, csk-, Gemini) puis sélectionne un dossier.</div>
+        <div class="log-box" id="logBox">Prêt. Colle tes clés, clique sur 🔍 Détecter tous (ou laisse l'auto-détection au lancement), puis choisis ton dossier.</div>
       </div>
     </div>
   </div>
@@ -292,17 +315,112 @@
   function saveConfig() {
     const cfg = {};
     CONFIG_FIELDS.forEach(id => cfg[id] = document.getElementById(id).value);
-    localStorage.setItem("vinted_studio_cfg_v2", JSON.stringify(cfg));
+    localStorage.setItem("vinted_studio_cfg_v3", JSON.stringify(cfg));
     log("✅ Configuration sauvegardée localement.");
   }
 
   function loadConfig() {
-    const raw = localStorage.getItem("vinted_studio_cfg_v2");
+    const raw = localStorage.getItem("vinted_studio_cfg_v3");
     if (!raw) return;
     try {
       const cfg = JSON.parse(raw);
       CONFIG_FIELDS.forEach(id => { if (cfg[id] !== undefined) document.getElementById(id).value = cfg[id]; });
     } catch (e) {}
+  }
+
+  function getFirstKeyForProvider(provider) {
+    const lines = document.getElementById(`keys_${provider}`).value
+      .split("\n").map(k => k.trim()).filter(k => k.length > 5);
+    return lines[0] || "";
+  }
+
+  function rankModelsForProvider(provider, modelIds) {
+    if (!Array.isArray(modelIds) || modelIds.length === 0) return [];
+    const visionKeywords = ["vision", "vl", "4o", "llama-4", "maverick", "scout", "pixtral", "gemini", "free"];
+    const score = (id) => {
+      const low = id.toLowerCase();
+      let s = 0;
+      if (low.includes("vision") || low.includes("vl")) s += 50;
+      if (low.includes("llama-4") || low.includes("maverick") || low.includes("scout")) s += 40;
+      if (low.includes("gemini") && low.includes("flash")) s += 35;
+      if (low.includes("pixtral")) s += 30;
+      if (low.includes("free")) s += 20;
+      if (low.includes("audio") || low.includes("whisper") || low.includes("tts") || low.includes("embed") || low.includes("guard") || low.includes("codestral")) s -= 100;
+      return s;
+    };
+    return [...new Set(modelIds)].sort((a, b) => score(b) - score(a));
+  }
+
+  async function fetchAvailableModels(provider, apiKey) {
+    if (provider === "gemini") {
+      const baseUrl = "https://generativelanguage.googleapis.com/v1beta/models";
+      let res = await fetch(`${baseUrl}?key=${encodeURIComponent(apiKey)}`);
+      if (!res.ok && (res.status === 400 || res.status === 401 || res.status === 403)) {
+        res = await fetch(baseUrl, { headers: { "Authorization": `Bearer ${apiKey}` } });
+      }
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      const ids = (data.models || [])
+        .filter(m => !m.supportedGenerationMethods || m.supportedGenerationMethods.includes("generateContent"))
+        .map(m => String(m.name || "").replace(/^models\//, ""));
+      return rankModelsForProvider("gemini", ids);
+    }
+
+    const endpoints = {
+      groq: "https://api.groq.com/openai/v1/models",
+      openrouter: "https://openrouter.ai/api/v1/models",
+      mistral: "https://api.mistral.ai/v1/models",
+      cerebras: "https://api.cerebras.ai/v1/models"
+    };
+    const res = await fetch(endpoints[provider], {
+      headers: { "Authorization": `Bearer ${apiKey}` }
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    const ids = (data.data || []).map(m => m.id).filter(Boolean);
+    return rankModelsForProvider(provider, ids);
+  }
+
+  async function detectModelsFor(provider, silentIfNoKey = false) {
+    const key = getFirstKeyForProvider(provider);
+    if (!key) {
+      if (!silentIfNoKey) log(`⚠️ Aucune clé renseignée pour ${provider.toUpperCase()}.`);
+      return "";
+    }
+
+    try {
+      const ranked = await fetchAvailableModels(provider, key);
+      const selectEl = document.getElementById(`list_${provider}`);
+      const inputEl = document.getElementById(`model_${provider}`);
+
+      if (ranked.length > 0) {
+        selectEl.innerHTML = ranked.map(id => `<option value="${escapeHtml(id)}">${escapeHtml(id)}</option>`).join("");
+        selectEl.style.display = "block";
+        const best = ranked[0];
+        inputEl.value = best;
+        selectEl.value = best;
+        saveConfig();
+        log(`🔍 [${provider.toUpperCase()}] ${ranked.length} modèles détectés → sélectionné : ${best}`);
+        return best;
+      }
+    } catch (e) {
+      log(`⚠️ Auto-détection ${provider.toUpperCase()} : ${e.message}`);
+    }
+    return document.getElementById(`model_${provider}`).value.trim();
+  }
+
+  async function detectAllModels() {
+    log("🔍 Détection automatique des modèles en cours...");
+    const providers = ["groq", "openrouter", "mistral", "cerebras", "gemini"];
+    for (const p of providers) {
+      await detectModelsFor(p, true);
+    }
+    log("✅ Détection terminée.");
+  }
+
+  function applySelectedModel(provider, modelId) {
+    document.getElementById(`model_${provider}`).value = modelId;
+    saveConfig();
   }
 
   function getKeyPool() {
@@ -320,7 +438,14 @@
       const lines = document.getElementById(p.keysId).value
         .split("\n").map(k => k.trim()).filter(k => k.length > 5);
       lines.forEach((key, idx) => {
-        pool.push({ provider: p.name, key, model, label: `${p.name.toUpperCase()} #${idx + 1}`, cooldownUntil: 0 });
+        pool.push({
+          provider: p.name,
+          key,
+          model,
+          label: `${p.name.toUpperCase()} #${idx + 1}`,
+          cooldownUntil: 0,
+          autoDetectedOnce: false
+        });
       });
     });
     return pool;
@@ -350,8 +475,15 @@ Réponds UNIQUEMENT avec un objet JSON valide (sans balises markdown \`\`\`json)
   }
 
   async function callProviderAPI(slot, base64DataUrls, prompt) {
+    if (!slot.model) {
+      const detected = await detectModelsFor(slot.provider, true);
+      if (detected) slot.model = detected;
+    }
+    if (!slot.model) {
+      throw new Error(`Aucun modèle défini pour ${slot.provider.toUpperCase()}`);
+    }
+
     if (slot.provider === "gemini") {
-      // Si la clé commence par AQ. ou Bearer-like, tester en header Authorization Bearer si ?key= échoue
       const parts = [{ text: prompt }];
       base64DataUrls.forEach(dataUrl => {
         parts.push({ inline_data: { mime_type: "image/jpeg", data: dataUrl.split(",")[1] } });
@@ -530,7 +662,7 @@ Réponds UNIQUEMENT avec un objet JSON valide (sans balises markdown \`\`\`json)
           etat: parsed.etat || "",
           prix: parsed.prix_estime || "",
           description: fullDesc,
-          apiUsed: slot.label,
+          apiUsed: `${slot.label} (${slot.model})`,
           createdAt: new Date().toISOString()
         });
         await saveItemToDB(record);
@@ -540,6 +672,11 @@ Réponds UNIQUEMENT avec un objet JSON valide (sans balises markdown \`\`\`json)
         if (err.status === 429) {
           slot.cooldownUntil = Date.now() + 20000;
           log(`⚠️ Quota 429 sur ${slot.label} → bascule.`);
+        } else if ((err.status === 404 || err.status === 400) && !slot.autoDetectedOnce) {
+          slot.autoDetectedOnce = true;
+          log(`🔄 Modèle rejeté sur ${slot.label} (${err.status}) → tentative d'auto-détection...`);
+          const newModel = await detectModelsFor(slot.provider, true);
+          if (newModel) slot.model = newModel;
         } else {
           log(`❌ ${slot.label} (${err.status || "Réseau"}) : ${String(err.message || err).slice(0, 110)}`);
           slot.cooldownUntil = Date.now() + 8000;
@@ -553,6 +690,16 @@ Réponds UNIQUEMENT avec un objet JSON valide (sans balises markdown \`\`\`json)
     saveConfig();
     const pool = getKeyPool();
     if (pool.length === 0) return alert("Ajoute au moins une clé API.");
+
+    // Auto-détecter les modèles vides avant de lancer le lot
+    for (const p of ["groq", "openrouter", "mistral", "cerebras", "gemini"]) {
+      const inputEl = document.getElementById(`model_${p}`);
+      if (!inputEl.value.trim() && getFirstKeyForProvider(p)) {
+        await detectModelsFor(p, true);
+      }
+    }
+
+    const updatedPool = getKeyPool();
     isRunning = true; isPaused = false;
     document.getElementById("btnStart").disabled = true;
     document.getElementById("btnPause").disabled = false;
@@ -563,7 +710,7 @@ Réponds UNIQUEMENT avec un objet JSON valide (sans balises markdown \`\`\`json)
       const labelName = currentBatch.map(f => f.webkitRelativePath || f.name).join(" + ");
       log(`🔄 Analyse : ${labelName}...`);
       try {
-        const res = await processBatchWithPool(currentBatch, pool);
+        const res = await processBatchWithPool(currentBatch, updatedPool);
         doneCount++;
         log(`✅ [${res.apiUsed}] ${res.titre}`);
         updateSavedStats();
