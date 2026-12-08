@@ -210,21 +210,29 @@
       background: #162032;
       border-bottom: 1px solid var(--border);
     }
+    .thumbs-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      max-width: 164px;
+      flex-shrink: 0;
+    }
     .item-thumb {
       width: 78px;
       height: 78px;
       object-fit: cover;
       border-radius: 8px;
       background: #0f172a;
-      flex-shrink: 0;
+    }
+    .thumbs-strip.multi .item-thumb {
+      width: 52px;
+      height: 52px;
     }
     .item-meta { flex: 1; min-width: 0; }
     .item-filename {
       font-size: 0.75rem;
       color: var(--muted);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      word-break: break-word;
     }
     .item-tags {
       display: flex;
@@ -240,6 +248,7 @@
     }
     .tag.price { background: rgba(16, 185, 129, 0.2); color: #34d399; font-weight: 700; }
     .tag.api { background: rgba(9, 177, 186, 0.2); color: var(--primary); }
+    .tag.multi { background: rgba(245, 158, 11, 0.2); color: #fbbf24; }
 
     .item-body { padding: 12px; flex: 1; display: flex; flex-direction: column; gap: 8px; }
     .item-title-input {
@@ -266,19 +275,20 @@
     }
     .item-actions {
       display: flex;
+      flex-wrap: wrap;
       justify-content: space-between;
       gap: 6px;
       padding: 10px 12px;
       border-top: 1px solid var(--border);
       background: #162032;
     }
-    .item-actions button { padding: 6px 10px; font-size: 0.8rem; }
+    .item-actions button { padding: 6px 10px; font-size: 0.78rem; }
   </style>
 </head>
 <body>
 <div class="container">
   <header>
-    <h1>👕 Vinted Batch Studio <span class="badge">Multi-API & Local DB</span></h1>
+    <h1>👕 Vinted Batch Studio <span class="badge">Multi-API & Multi-Photos</span></h1>
     <div class="btn-row">
       <button class="success" onclick="exportCSV()">📊 Exporter CSV</button>
       <button class="secondary" onclick="exportTXT()">📄 Exporter TXT</button>
@@ -328,18 +338,29 @@
           </select>
         </div>
         <div class="field">
-          <label>Pause entre chaque photo (ms)</label>
+          <label>Pause entre chaque article (ms)</label>
           <input type="number" id="delay_ms" value="1500" min="0" step="250">
         </div>
       </div>
     </div>
 
     <div class="panel">
-      <h2>2. Traitement par lot (Dossier ou Photos)</h2>
+      <h2>2. Traitement par lot & Regroupement photos</h2>
 
-      <div class="field">
-        <label>Consigne personnalisée (optionnel)</label>
-        <input id="custom_note" placeholder="Ex: Lot d'été, envoi rapide sous 24h via Mondial Relay, pas d'échange...">
+      <div class="api-grid">
+        <div class="field">
+          <label>Photos par vêtement</label>
+          <select id="photos_per_item" onchange="rebuildQueueFromLastSelection()">
+            <option value="1">1 photo = 1 vêtement</option>
+            <option value="2">2 photos consécutives = 1 vêtement</option>
+            <option value="3">3 photos consécutives = 1 vêtement</option>
+            <option value="4">4 photos consécutives = 1 vêtement</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Consigne personnalisée (optionnel)</label>
+          <input id="custom_note" placeholder="Ex: Envoi rapide sous 24h via Mondial Relay...">
+        </div>
       </div>
 
       <div class="btn-row">
@@ -360,7 +381,7 @@
 
       <div class="progress-box">
         <div class="stats">
-          <span>File d'attente : <strong id="statQueue">0</strong></span>
+          <span>Articles en attente : <strong id="statQueue">0</strong></span>
           <span>Traités : <strong id="statDone">0</strong></span>
           <span>Erreurs : <strong id="statErr">0</strong></span>
           <span>Sauvegardés en DB : <strong id="statSaved">0</strong></span>
@@ -368,7 +389,7 @@
         <div class="progress-bar-bg">
           <div class="progress-bar-fill" id="progressBar"></div>
         </div>
-        <div class="log-box" id="logBox">Prêt. Configure tes clés API puis sélectionne un dossier de photos.</div>
+        <div class="log-box" id="logBox">Prêt. Configure tes clés API, choisis le nombre de photos par vêtement puis sélectionne un dossier.</div>
       </div>
     </div>
   </div>
@@ -435,12 +456,28 @@
       const tx = db.transaction(STORE_NAME, "readonly");
       const req = tx.objectStore(STORE_NAME).getAll();
       req.onsuccess = () => {
-        savedItems = req.result.reverse();
+        savedItems = req.result.map(normalizeRecord).reverse();
         updateSavedStats();
         renderCards();
         resolve();
       };
     });
+  }
+
+  function normalizeRecord(raw) {
+    const thumbs = Array.isArray(raw.thumbs) && raw.thumbs.length > 0
+      ? raw.thumbs
+      : (raw.thumb ? [raw.thumb] : []);
+    const filenames = Array.isArray(raw.filenames) && raw.filenames.length > 0
+      ? raw.filenames
+      : (raw.filename ? [raw.filename] : []);
+    return {
+      ...raw,
+      thumbs,
+      filenames,
+      thumb: thumbs[0] || "",
+      filename: filenames.join(" + ")
+    };
   }
 
   function clearAllDB() {
@@ -460,7 +497,7 @@
     "keys_mistral", "model_mistral",
     "keys_openai", "model_openai",
     "keys_grok", "model_grok",
-    "strategy", "delay_ms", "custom_note"
+    "strategy", "delay_ms", "photos_per_item", "custom_note"
   ];
 
   function saveConfig() {
@@ -509,10 +546,14 @@
     return pool;
   }
 
-  function buildPrompt() {
+  function buildPrompt(photoCount) {
     const note = document.getElementById("custom_note").value.trim();
+    const multiHint = photoCount > 1
+      ? `Tu reçois ${photoCount} photos du MÊME vêtement (ex: face, dos, étiquette, détails). Synthétise toutes ces vues en UNE SEULE annonce cohérente.`
+      : "Analyse cette photo de vêtement.";
+
     return `Tu es un expert de la vente de vêtements de seconde main sur Vinted.
-Analyse cette photo de vêtement et génère une annonce complète, vendeuse et honnête en français.
+${multiHint} Génère une annonce complète, vendeuse et honnête en français.
 ${note ? "Consigne supplémentaire du vendeur : " + note : ""}
 
 Réponds UNIQUEMENT avec un objet JSON valide (sans balises markdown \`\`\`json) ayant exactement cette structure :
@@ -528,22 +569,24 @@ Réponds UNIQUEMENT avec un objet JSON valide (sans balises markdown \`\`\`json)
 }`;
   }
 
-  async function callProviderAPI(slot, base64DataUrl) {
-    const base64Clean = base64DataUrl.split(",")[1];
-    const prompt = buildPrompt();
-
+  async function callProviderAPI(slot, base64DataUrls, prompt) {
     if (slot.provider === "gemini") {
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(slot.model)}:generateContent?key=${encodeURIComponent(slot.key)}`;
+      const parts = [{ text: prompt }];
+      base64DataUrls.forEach(dataUrl => {
+        parts.push({
+          inline_data: {
+            mime_type: "image/jpeg",
+            data: dataUrl.split(",")[1]
+          }
+        });
+      });
+
       const res = await fetch(url, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          contents: [{
-            parts: [
-              { text: prompt },
-              { inline_data: { mime_type: "image/jpeg", data: base64Clean } }
-            ]
-          }],
+          contents: [{ parts }],
           generationConfig: {
             temperature: 0.4,
             response_mime_type: "application/json"
@@ -559,18 +602,15 @@ Réponds UNIQUEMENT avec un objet JSON valide (sans balises markdown \`\`\`json)
     if (slot.provider === "mistral") endpoint = "https://api.mistral.ai/v1/chat/completions";
     if (slot.provider === "grok") endpoint = "https://api.x.ai/v1/chat/completions";
 
+    const content = [{ type: "text", text: prompt }];
+    base64DataUrls.forEach(dataUrl => {
+      content.push({ type: "image_url", image_url: { url: dataUrl } });
+    });
+
     const body = {
       model: slot.model,
       temperature: 0.4,
-      messages: [
-        {
-          role: "user",
-          content: [
-            { type: "text", text: prompt },
-            { type: "image_url", image_url: { url: base64DataUrl } }
-          ]
-        }
-      ]
+      messages: [{ role: "user", content }]
     };
 
     if (slot.provider === "openai" || slot.provider === "mistral") {
@@ -596,27 +636,59 @@ Réponds UNIQUEMENT avec un objet JSON valide (sans balises markdown \`\`\`json)
     return JSON.parse(cleaned);
   }
 
-  let fileQueue = [];
+  let lastSortedFiles = [];
+  let batchQueue = []; // Chaque élément est un tableau de File : [file1, file2...]
   let isRunning = false;
   let isPaused = false;
   let doneCount = 0;
   let errorCount = 0;
   let roundRobinIndex = 0;
 
+  function buildBatchesFromFiles(files, groupSize) {
+    const batches = [];
+    for (let i = 0; i < files.length; i += groupSize) {
+      batches.push(files.slice(i, i + groupSize));
+    }
+    return batches;
+  }
+
   function handleFilesSelected(fileList) {
     const images = Array.from(fileList).filter(f => f.type.startsWith("image/"));
     images.sort((a, b) => (a.webkitRelativePath || a.name).localeCompare(b.webkitRelativePath || b.name));
+    lastSortedFiles = images;
+    applyGroupingToQueue(true);
+  }
 
-    const existingNames = new Set(savedItems.map(i => i.filename));
-    const filtered = images.filter(f => !existingNames.has(f.webkitRelativePath || f.name));
+  function rebuildQueueFromLastSelection() {
+    if (isRunning || lastSortedFiles.length === 0) return;
+    applyGroupingToQueue(false);
+  }
 
-    fileQueue = filtered;
+  function applyGroupingToQueue(showLog) {
+    const groupSize = Math.max(1, parseInt(document.getElementById("photos_per_item").value || "1", 10));
+    const allBatches = buildBatchesFromFiles(lastSortedFiles, groupSize);
+
+    const existingNames = new Set();
+    savedItems.forEach(item => {
+      (item.filenames || []).forEach(fn => existingNames.add(fn));
+    });
+
+    const filtered = allBatches.filter(batch => {
+      const names = batch.map(f => f.webkitRelativePath || f.name);
+      return !names.some(n => existingNames.has(n));
+    });
+
+    batchQueue = filtered;
     doneCount = 0;
     errorCount = 0;
     updateProgressUI();
 
-    const skipped = images.length - filtered.length;
-    log(`📁 ${images.length} images trouvées (${skipped} déjà traitées ignorées, ${filtered.length} prêtes).`);
+    const skippedBatches = allBatches.length - filtered.length;
+    if (showLog) {
+      log(`📁 ${lastSortedFiles.length} photos → ${allBatches.length} article(s) (${skippedBatches} déjà traités ignorés, ${filtered.length} prêts).`);
+    } else {
+      log(`🔁 Regroupement mis à jour (${groupSize} photo(s)/article) : ${filtered.length} article(s) en attente.`);
+    }
     document.getElementById("btnStart").disabled = filtered.length === 0;
   }
 
@@ -664,8 +736,16 @@ Réponds UNIQUEMENT avec un objet JSON valide (sans balises markdown \`\`\`json)
     });
   }
 
-  async function processSingleFileWithPool(file, pool) {
-    const { fullBase64, thumbBase64 } = await compressImageToJpeg(file);
+  async function processBatchWithPool(filesGroup, pool) {
+    const compressed = [];
+    for (const f of filesGroup) {
+      compressed.push(await compressImageToJpeg(f));
+    }
+
+    const fullImages = compressed.map(c => c.fullBase64);
+    const thumbs = compressed.map(c => c.thumbBase64);
+    const filenames = filesGroup.map(f => f.webkitRelativePath || f.name);
+    const prompt = buildPrompt(filesGroup.length);
     const strategy = document.getElementById("strategy").value;
 
     for (let attempt = 0; attempt < pool.length * 2; attempt++) {
@@ -689,15 +769,15 @@ Réponds UNIQUEMENT avec un objet JSON valide (sans balises markdown \`\`\`json)
       }
 
       try {
-        const rawResponse = await callProviderAPI(slot, fullBase64);
+        const rawResponse = await callProviderAPI(slot, fullImages, prompt);
         const parsed = parseAIJson(rawResponse);
 
         const fullDesc = `${parsed.description || ""}\n\n📏 Taille : ${parsed.taille || "Non précisée"}\n🏷️ Marque : ${parsed.marque || "Non précisée"}\n✨ État : ${parsed.etat || "Très bon état"}\n\n${parsed.hashtags || ""}`.trim();
 
-        const record = {
-          filename: file.webkitRelativePath || file.name,
-          thumb: thumbBase64,
-          titre: parsed.titre || file.name,
+        const record = normalizeRecord({
+          filenames,
+          thumbs,
+          titre: parsed.titre || filenames[0],
           marque: parsed.marque || "",
           taille: parsed.taille || "",
           couleur: parsed.couleur || "",
@@ -706,7 +786,7 @@ Réponds UNIQUEMENT avec un objet JSON valide (sans balises markdown \`\`\`json)
           description: fullDesc,
           apiUsed: slot.label,
           createdAt: new Date().toISOString()
-        };
+        });
 
         await saveItemToDB(record);
         savedItems.unshift(record);
@@ -737,16 +817,17 @@ Réponds UNIQUEMENT avec un objet JSON valide (sans balises markdown \`\`\`json)
     isPaused = false;
     document.getElementById("btnStart").disabled = true;
     document.getElementById("btnPause").disabled = false;
+    document.getElementById("photos_per_item").disabled = true;
 
     const delayMs = parseInt(document.getElementById("delay_ms").value || "1000", 10);
 
-    while (fileQueue.length > 0 && !isPaused) {
-      const currentFile = fileQueue.shift();
-      const labelName = currentFile.webkitRelativePath || currentFile.name;
-      log(`🔄 Analyse de : ${labelName}...`);
+    while (batchQueue.length > 0 && !isPaused) {
+      const currentBatch = batchQueue.shift();
+      const labelName = currentBatch.map(f => f.webkitRelativePath || f.name).join(" + ");
+      log(`🔄 Analyse (${currentBatch.length} photo(s)) : ${labelName}...`);
 
       try {
-        const res = await processSingleFileWithPool(currentFile, pool);
+        const res = await processBatchWithPool(currentBatch, pool);
         doneCount++;
         log(`✅ [${res.apiUsed}] ${res.titre}`);
         updateSavedStats();
@@ -757,14 +838,15 @@ Réponds UNIQUEMENT avec un objet JSON valide (sans balises markdown \`\`\`json)
       }
 
       updateProgressUI();
-      if (fileQueue.length > 0 && !isPaused && delayMs > 0) {
+      if (batchQueue.length > 0 && !isPaused && delayMs > 0) {
         await sleep(delayMs);
       }
     }
 
     isRunning = false;
     document.getElementById("btnPause").disabled = true;
-    document.getElementById("btnStart").disabled = fileQueue.length === 0;
+    document.getElementById("btnStart").disabled = batchQueue.length === 0;
+    document.getElementById("photos_per_item").disabled = false;
     if (!isPaused) log("🎉 Traitement du lot terminé !");
   }
 
@@ -772,7 +854,33 @@ Réponds UNIQUEMENT avec un objet JSON valide (sans balises markdown \`\`\`json)
     isPaused = true;
     document.getElementById("btnPause").disabled = true;
     document.getElementById("btnStart").disabled = false;
+    document.getElementById("photos_per_item").disabled = false;
     log("⏸️ File d'attente mise en pause. Tu peux reprendre quand tu veux.");
+  }
+
+  async function mergeWithNext(id) {
+    const idx = savedItems.findIndex(i => i.id === id);
+    if (idx === -1 || idx >= savedItems.length - 1) {
+      alert("Aucune fiche suivante disponible pour fusionner.");
+      return;
+    }
+
+    const current = savedItems[idx];
+    const next = savedItems[idx + 1];
+
+    const merged = normalizeRecord({
+      ...current,
+      filenames: [...(current.filenames || []), ...(next.filenames || [])],
+      thumbs: [...(current.thumbs || []), ...(next.thumbs || [])],
+      description: `${current.description}\n\n--- Notes ajoutées ---\n${next.description}`
+    });
+
+    await saveItemToDB(merged);
+    await deleteItemFromDB(next.id);
+    savedItems[idx] = merged;
+    updateSavedStats();
+    renderCards();
+    log(`🔗 Fusion effectuée : "${merged.titre}" (${merged.thumbs.length} photos).`);
   }
 
   function renderCards() {
@@ -787,13 +895,21 @@ Réponds UNIQUEMENT avec un objet JSON valide (sans balises markdown \`\`\`json)
       (item.filename || "").toLowerCase().includes(query)
     );
 
-    grid.innerHTML = filtered.map(item => `
+    grid.innerHTML = filtered.map((item, idx) => {
+      const thumbs = item.thumbs && item.thumbs.length > 0 ? item.thumbs : [item.thumb];
+      const isMulti = thumbs.length > 1;
+      const canMergeNext = !query && idx < filtered.length - 1;
+
+      return `
       <div class="item-card">
         <div class="item-header">
-          <img class="item-thumb" src="${item.thumb}" alt="">
+          <div class="thumbs-strip ${isMulti ? "multi" : ""}">
+            ${thumbs.map(t => `<img class="item-thumb" src="${t}" alt="">`).join("")}
+          </div>
           <div class="item-meta">
             <div class="item-filename" title="${escapeHtml(item.filename)}">${escapeHtml(item.filename)}</div>
             <div class="item-tags">
+              ${isMulti ? `<span class="tag multi">${thumbs.length} photos</span>` : ""}
               ${item.prix ? `<span class="tag price">${escapeHtml(item.prix)}</span>` : ""}
               ${item.taille ? `<span class="tag">Taille: ${escapeHtml(item.taille)}</span>` : ""}
               ${item.marque ? `<span class="tag">${escapeHtml(item.marque)}</span>` : ""}
@@ -806,12 +922,14 @@ Réponds UNIQUEMENT avec un objet JSON valide (sans balises markdown \`\`\`json)
           <textarea class="item-desc-input" onchange="updateField(${item.id}, 'description', this.value)">${escapeHtml(item.description)}</textarea>
         </div>
         <div class="item-actions">
-          <button onclick="copyAnnonce(${item.id}, this)">📋 Copier l'annonce</button>
-          <button class="secondary" onclick="copyTitle(${item.id}, this)">Titre seul</button>
+          <button onclick="copyAnnonce(${item.id}, this)">📋 Copier</button>
+          <button class="secondary" onclick="copyTitle(${item.id}, this)">Titre</button>
+          ${canMergeNext ? `<button class="secondary" onclick="mergeWithNext(${item.id})" title="Fusionner avec la fiche suivante">🔗 Fusionner</button>` : ""}
           <button class="danger" onclick="deleteItemFromDB(${item.id})">🗑️</button>
         </div>
       </div>
-    `).join("");
+    `;
+    }).join("");
   }
 
   async function updateField(id, field, value) {
@@ -842,7 +960,7 @@ Réponds UNIQUEMENT avec un objet JSON valide (sans balises markdown \`\`\`json)
 
   function exportCSV() {
     if (savedItems.length === 0) return alert("Aucune annonce à exporter.");
-    const headers = ["Fichier", "Titre", "Marque", "Taille", "Couleur", "Etat", "Prix_Estime", "Description", "API"];
+    const headers = ["Fichiers", "Titre", "Marque", "Taille", "Couleur", "Etat", "Prix_Estime", "Description", "API"];
     const rows = savedItems.slice().reverse().map(i => [
       i.filename, i.titre, i.marque, i.taille, i.couleur, i.etat, i.prix, i.description, i.apiUsed
     ].map(val => `"${String(val || "").replace(/"/g, '""')}"`).join(";"));
@@ -854,14 +972,14 @@ Réponds UNIQUEMENT avec un objet JSON valide (sans balises markdown \`\`\`json)
   function exportTXT() {
     if (savedItems.length === 0) return alert("Aucune annonce à exporter.");
     const txt = savedItems.slice().reverse().map((i, idx) =>
-      `==============================\n#${idx + 1} | FICHIER : ${i.filename} | PRIX : ${i.prix}\nTITRE : ${i.titre}\n------------------------------\n${i.description}\n`
+      `==============================\n#${idx + 1} | FICHIERS : ${i.filename} | PRIX : ${i.prix}\nTITRE : ${i.titre}\n------------------------------\n${i.description}\n`
     ).join("\n");
     downloadBlob(txt, `vinted_annonces_${dateStamp()}.txt`, "text/plain;charset=utf-8;");
   }
 
   function updateProgressUI() {
-    const total = doneCount + errorCount + fileQueue.length;
-    document.getElementById("statQueue").innerText = fileQueue.length;
+    const total = doneCount + errorCount + batchQueue.length;
+    document.getElementById("statQueue").innerText = batchQueue.length;
     document.getElementById("statDone").innerText = doneCount;
     document.getElementById("statErr").innerText = errorCount;
     const pct = total > 0 ? Math.round(((doneCount + errorCount) / total) * 100) : 0;
@@ -901,7 +1019,6 @@ Réponds UNIQUEMENT avec un objet JSON valide (sans balises markdown \`\`\`json)
   loadConfig();
   initDB();
 
-  // Enregistrement du Service Worker pour PWA / PWABuilder
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => {
       navigator.serviceWorker.register("./sw.js").catch(() => {});
