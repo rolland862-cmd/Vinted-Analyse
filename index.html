@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Vinted Batch Studio — Auto-détection Modèles & Multi-API</title>
+  <title>Vinted Batch Studio — Liaison Vêtement & Étiquette</title>
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#09b1ba" />
   <style>
@@ -16,6 +16,7 @@
       --primary: #09b1ba;
       --primary-hover: #07959d;
       --success: #10b981;
+      --warning: #f59e0b;
       --danger: #ef4444;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -23,7 +24,7 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--bg); color: var(--text); line-height: 1.5; padding: 16px;
     }
-    .container { max-width: 1240px; margin: 0 auto; }
+    .container { max-width: 1260px; margin: 0 auto; }
     header {
       display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
       gap: 12px; padding-bottom: 16px; border-bottom: 1px solid var(--border); margin-bottom: 20px;
@@ -31,8 +32,8 @@
     h1 { font-size: 1.35rem; display: flex; align-items: center; gap: 10px; }
     .badge { background: var(--primary); color: #041314; font-size: 0.75rem; font-weight: 700; padding: 3px 8px; border-radius: 6px; }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
-    @media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
-    .panel { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+    @media (max-width: 920px) { .grid-2 { grid-template-columns: 1fr; } }
+    .panel { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 18px; }
     .panel h2 { font-size: 1.02rem; margin-bottom: 12px; color: var(--primary); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
     .api-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     @media (max-width: 600px) { .api-grid { grid-template-columns: 1fr; } }
@@ -42,10 +43,10 @@
       width: 100%; background: #0f172a; border: 1px solid var(--border); color: var(--text);
       border-radius: 8px; padding: 8px 10px; font-size: 0.84rem; font-family: inherit;
     }
-    .field textarea { resize: vertical; min-height: 48px; font-family: monospace; font-size: 0.76rem; }
+    .field textarea { resize: vertical; min-height: 46px; font-family: monospace; font-size: 0.76rem; }
     .model-row { display: flex; gap: 6px; margin-top: 4px; align-items: center; }
     .model-row input { flex: 1; margin-top: 0 !important; }
-    .btn-mini { padding: 7px 9px !important; font-size: 0.76rem !important; white-space: nowrap; }
+    .btn-mini { padding: 6px 9px !important; font-size: 0.75rem !important; white-space: nowrap; }
     .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
     button, .file-label {
       background: var(--primary); color: #041314; border: none; border-radius: 8px;
@@ -65,8 +66,38 @@
     .stats strong { color: var(--text); }
     .log-box {
       margin-top: 10px; font-family: monospace; font-size: 0.76rem; color: #cbd5e1;
-      background: #090d16; padding: 8px; border-radius: 6px; max-height: 120px; overflow-y: auto;
+      background: #090d16; padding: 8px; border-radius: 6px; max-height: 115px; overflow-y: auto;
     }
+
+    /* Atelier de liaison vêtement & étiquette */
+    .prep-list {
+      display: flex; flex-direction: column; gap: 10px;
+      max-height: 360px; overflow-y: auto; padding-right: 4px;
+    }
+    .prep-batch {
+      background: #0f172a; border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px; display: flex; flex-wrap: wrap; justify-content: space-between;
+      align-items: center; gap: 10px;
+    }
+    .prep-photos { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .photo-slot {
+      display: flex; flex-direction: column; align-items: center; gap: 4px;
+      background: #162032; border: 1px solid var(--border); border-radius: 8px; padding: 5px;
+      width: 92px;
+    }
+    .photo-slot.is-tag { border-color: var(--warning); background: rgba(245, 158, 11, 0.12); }
+    .photo-slot img { width: 76px; height: 76px; object-fit: cover; border-radius: 6px; }
+    .photo-slot .fname {
+      font-size: 0.68rem; color: var(--muted); width: 100%;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center;
+    }
+    .role-btn {
+      width: 100%; padding: 3px 5px !important; font-size: 0.68rem !important;
+      justify-content: center; border-radius: 5px !important;
+    }
+    .role-btn.tag-active { background: var(--warning) !important; color: #041314 !important; }
+    .prep-controls { display: flex; flex-wrap: wrap; gap: 6px; }
+
     .toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; }
     .search-input { background: var(--card); border: 1px solid var(--border); color: var(--text); padding: 8px 12px; border-radius: 8px; min-width: 240px; }
     .cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 16px; }
@@ -81,17 +112,18 @@
     .tag { font-size: 0.72rem; background: #334155; padding: 2px 6px; border-radius: 4px; }
     .tag.price { background: rgba(16, 185, 129, 0.2); color: #34d399; font-weight: 700; }
     .tag.api { background: rgba(9, 177, 186, 0.2); color: var(--primary); }
+    .tag.tag-pill { background: rgba(245, 158, 11, 0.2); color: #fbbf24; }
     .item-body { padding: 12px; flex: 1; display: flex; flex-direction: column; gap: 8px; }
     .item-title-input { width: 100%; background: #0f172a; border: 1px solid var(--border); color: var(--text); font-weight: 600; padding: 6px 8px; border-radius: 6px; font-size: 0.9rem; }
     .item-desc-input { width: 100%; background: #0f172a; border: 1px solid var(--border); color: #e2e8f0; padding: 8px; border-radius: 6px; font-size: 0.82rem; min-height: 130px; resize: vertical; }
     .item-actions { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; padding: 10px 12px; border-top: 1px solid var(--border); background: #162032; }
-    .item-actions button { padding: 6px 10px; font-size: 0.78rem; }
+    .item-actions button, .item-actions label { padding: 6px 9px; font-size: 0.76rem; }
   </style>
 </head>
 <body>
 <div class="container">
   <header>
-    <h1>👕 Vinted Batch Studio <span class="badge">Auto-Modèles & Multi-API</span></h1>
+    <h1>👕 Vinted Batch Studio <span class="badge">Vêtement ↔ Étiquette</span></h1>
     <div class="btn-row">
       <button class="success" onclick="exportCSV()">📊 Exporter CSV</button>
       <button class="secondary" onclick="exportTXT()">📄 Exporter TXT</button>
@@ -177,16 +209,17 @@
     </div>
 
     <div class="panel">
-      <h2>2. Traitement par lot & Regroupement photos</h2>
+      <h2>2. Traitement par lot & Liaison Étiquette</h2>
 
       <div class="api-grid">
         <div class="field">
-          <label>Photos par vêtement</label>
-          <select id="photos_per_item" onchange="rebuildQueueFromLastSelection()">
-            <option value="1">1 photo = 1 vêtement</option>
-            <option value="2">2 photos consécutives = 1 vêtement</option>
-            <option value="3">3 photos consécutives = 1 vêtement</option>
-            <option value="4">4 photos consécutives = 1 vêtement</option>
+          <label>Mode de regroupement initial</label>
+          <select id="grouping_mode" onchange="rebuildQueueFromLastSelection()">
+            <option value="auto_tag">🏷️ Auto : relier chaque étiquette au vêtement précédent</option>
+            <option value="1">1 photo = 1 article</option>
+            <option value="2">2 photos consécutives = 1 article</option>
+            <option value="3">3 photos consécutives = 1 article</option>
+            <option value="4">4 photos consécutives = 1 article</option>
           </select>
         </div>
         <div class="field">
@@ -197,7 +230,7 @@
 
       <div class="btn-row">
         <label class="file-label">
-          📁 Sélectionner un dossier (300+ photos)
+          📁 Sélectionner un dossier
           <input type="file" id="folderInput" webkitdirectory directory multiple accept="image/*">
         </label>
         <label class="file-label" style="background:#334155;color:#fff;">
@@ -221,9 +254,18 @@
         <div class="progress-bar-bg">
           <div class="progress-bar-fill" id="progressBar"></div>
         </div>
-        <div class="log-box" id="logBox">Prêt. Colle tes clés, clique sur 🔍 Détecter tous (ou laisse l'auto-détection au lancement), puis choisis ton dossier.</div>
+        <div class="log-box" id="logBox">Prêt. Importe un dossier ou des photos pour relier vêtements et étiquettes avant analyse.</div>
       </div>
     </div>
+  </div>
+
+  <!-- ATELIER DE LIAISON VÊTEMENT <-> ÉTIQUETTE -->
+  <div class="panel" id="prepPanel" style="display:none;">
+    <h2>
+      <span>🔗 Atelier de liaison Vêtement ↔ Étiquette (<span id="prepBatchCount">0</span> article(s) prêts)</span>
+      <span style="font-size:0.78rem;color:var(--muted);font-weight:400;">Clique sur "Vêtement / Étiquette" sous une photo pour changer son rôle ou lier/séparer les lots</span>
+    </h2>
+    <div class="prep-list" id="prepList"></div>
   </div>
 
   <div class="toolbar">
@@ -232,6 +274,7 @@
   </div>
 
   <div class="cards-grid" id="cardsGrid"></div>
+  <input type="file" id="attachTagInput" accept="image/*">
 </div>
 
 <script>
@@ -239,6 +282,7 @@
   const STORE_NAME = "annonces";
   let db;
   let savedItems = [];
+  let attachTargetItemId = null;
 
   function initDB() {
     return new Promise((resolve, reject) => {
@@ -293,7 +337,10 @@
   function normalizeRecord(raw) {
     const thumbs = Array.isArray(raw.thumbs) && raw.thumbs.length > 0 ? raw.thumbs : (raw.thumb ? [raw.thumb] : []);
     const filenames = Array.isArray(raw.filenames) && raw.filenames.length > 0 ? raw.filenames : (raw.filename ? [raw.filename] : []);
-    return { ...raw, thumbs, filenames, thumb: thumbs[0] || "", filename: filenames.join(" + ") };
+    const roles = Array.isArray(raw.roles) && raw.roles.length === thumbs.length
+      ? raw.roles
+      : thumbs.map((_, i) => i === 0 ? "garment" : "tag");
+    return { ...raw, thumbs, filenames, roles, thumb: thumbs[0] || "", filename: filenames.join(" + ") };
   }
 
   function clearAllDB() {
@@ -309,18 +356,18 @@
     "keys_mistral", "model_mistral",
     "keys_cerebras", "model_cerebras",
     "keys_gemini", "model_gemini",
-    "strategy", "delay_ms", "photos_per_item", "custom_note"
+    "strategy", "delay_ms", "grouping_mode", "custom_note"
   ];
 
   function saveConfig() {
     const cfg = {};
     CONFIG_FIELDS.forEach(id => cfg[id] = document.getElementById(id).value);
-    localStorage.setItem("vinted_studio_cfg_v3", JSON.stringify(cfg));
+    localStorage.setItem("vinted_studio_cfg_v4", JSON.stringify(cfg));
     log("✅ Configuration sauvegardée localement.");
   }
 
   function loadConfig() {
-    const raw = localStorage.getItem("vinted_studio_cfg_v3");
+    const raw = localStorage.getItem("vinted_studio_cfg_v4");
     if (!raw) return;
     try {
       const cfg = JSON.parse(raw);
@@ -334,9 +381,8 @@
     return lines[0] || "";
   }
 
-  function rankModelsForProvider(provider, modelIds) {
+  function rankModelsForProvider(modelIds) {
     if (!Array.isArray(modelIds) || modelIds.length === 0) return [];
-    const visionKeywords = ["vision", "vl", "4o", "llama-4", "maverick", "scout", "pixtral", "gemini", "free"];
     const score = (id) => {
       const low = id.toLowerCase();
       let s = 0;
@@ -363,7 +409,7 @@
       const ids = (data.models || [])
         .filter(m => !m.supportedGenerationMethods || m.supportedGenerationMethods.includes("generateContent"))
         .map(m => String(m.name || "").replace(/^models\//, ""));
-      return rankModelsForProvider("gemini", ids);
+      return rankModelsForProvider(ids);
     }
 
     const endpoints = {
@@ -372,13 +418,10 @@
       mistral: "https://api.mistral.ai/v1/models",
       cerebras: "https://api.cerebras.ai/v1/models"
     };
-    const res = await fetch(endpoints[provider], {
-      headers: { "Authorization": `Bearer ${apiKey}` }
-    });
+    const res = await fetch(endpoints[provider], { headers: { "Authorization": `Bearer ${apiKey}` } });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
-    const ids = (data.data || []).map(m => m.id).filter(Boolean);
-    return rankModelsForProvider(provider, ids);
+    return rankModelsForProvider((data.data || []).map(m => m.id).filter(Boolean));
   }
 
   async function detectModelsFor(provider, silentIfNoKey = false) {
@@ -387,21 +430,18 @@
       if (!silentIfNoKey) log(`⚠️ Aucune clé renseignée pour ${provider.toUpperCase()}.`);
       return "";
     }
-
     try {
       const ranked = await fetchAvailableModels(provider, key);
       const selectEl = document.getElementById(`list_${provider}`);
       const inputEl = document.getElementById(`model_${provider}`);
-
       if (ranked.length > 0) {
         selectEl.innerHTML = ranked.map(id => `<option value="${escapeHtml(id)}">${escapeHtml(id)}</option>`).join("");
         selectEl.style.display = "block";
-        const best = ranked[0];
-        inputEl.value = best;
-        selectEl.value = best;
+        inputEl.value = ranked[0];
+        selectEl.value = ranked[0];
         saveConfig();
-        log(`🔍 [${provider.toUpperCase()}] ${ranked.length} modèles détectés → sélectionné : ${best}`);
-        return best;
+        log(`🔍 [${provider.toUpperCase()}] ${ranked.length} modèles détectés → ${ranked[0]}`);
+        return ranked[0];
       }
     } catch (e) {
       log(`⚠️ Auto-détection ${provider.toUpperCase()} : ${e.message}`);
@@ -411,8 +451,7 @@
 
   async function detectAllModels() {
     log("🔍 Détection automatique des modèles en cours...");
-    const providers = ["groq", "openrouter", "mistral", "cerebras", "gemini"];
-    for (const p of providers) {
+    for (const p of ["groq", "openrouter", "mistral", "cerebras", "gemini"]) {
       await detectModelsFor(p, true);
     }
     log("✅ Détection terminée.");
@@ -432,33 +471,36 @@
       { name: "cerebras", keysId: "keys_cerebras", modelId: "model_cerebras" },
       { name: "gemini", keysId: "keys_gemini", modelId: "model_gemini" }
     ];
-
     providers.forEach(p => {
       const model = document.getElementById(p.modelId).value.trim();
-      const lines = document.getElementById(p.keysId).value
-        .split("\n").map(k => k.trim()).filter(k => k.length > 5);
+      const lines = document.getElementById(p.keysId).value.split("\n").map(k => k.trim()).filter(k => k.length > 5);
       lines.forEach((key, idx) => {
-        pool.push({
-          provider: p.name,
-          key,
-          model,
-          label: `${p.name.toUpperCase()} #${idx + 1}`,
-          cooldownUntil: 0,
-          autoDetectedOnce: false
-        });
+        pool.push({ provider: p.name, key, model, label: `${p.name.toUpperCase()} #${idx + 1}`, cooldownUntil: 0, autoDetectedOnce: false });
       });
     });
     return pool;
   }
 
-  function buildPrompt(photoCount) {
+  // Détection heuristique d'une étiquette d'après le nom du fichier
+  function guessRoleFromName(name, isFirstInBatch) {
+    const low = String(name || "").toLowerCase();
+    if (low.includes("etiquette") || low.includes("étiquette") || low.includes("tag") || low.includes("label") || low.includes("taille") || low.includes("size")) {
+      return "tag";
+    }
+    return isFirstInBatch ? "garment" : "tag";
+  }
+
+  function buildPrompt(photoEntries) {
     const note = document.getElementById("custom_note").value.trim();
-    const multiHint = photoCount > 1
-      ? `Tu reçois ${photoCount} photos du MÊME vêtement (face, dos, étiquette, détails). Synthétise-les en UNE SEULE annonce cohérente.`
-      : "Analyse cette photo de vêtement.";
+    const lines = photoEntries.map((p, idx) =>
+      `- Image ${idx + 1} (${p.filename}) : ${p.role === "tag" ? "ÉTIQUETTE (marque, taille, composition, entretien)" : "VUE DU VÊTEMENT (coupe, couleur, état, détails)"}`
+    ).join("\n");
 
     return `Tu es un expert de la vente de vêtements de seconde main sur Vinted.
-${multiHint} Génère une annonce complète, vendeuse et honnête en français.
+Analyse les ${photoEntries.length} photo(s) suivantes appartenant au MÊME article :
+${lines}
+
+Utilise en priorité les photos marquées ÉTIQUETTE pour déterminer la marque exacte, la taille, la matière et les détails d'entretien, et croise avec les photos du vêtement pour l'état et la coupe.
 ${note ? "Consigne supplémentaire : " + note : ""}
 
 Réponds UNIQUEMENT avec un objet JSON valide (sans balises markdown \`\`\`json) :
@@ -474,40 +516,31 @@ Réponds UNIQUEMENT avec un objet JSON valide (sans balises markdown \`\`\`json)
 }`;
   }
 
-  async function callProviderAPI(slot, base64DataUrls, prompt) {
+  async function callProviderAPI(slot, entriesWithBase64, prompt) {
     if (!slot.model) {
       const detected = await detectModelsFor(slot.provider, true);
       if (detected) slot.model = detected;
     }
-    if (!slot.model) {
-      throw new Error(`Aucun modèle défini pour ${slot.provider.toUpperCase()}`);
-    }
+    if (!slot.model) throw new Error(`Aucun modèle défini pour ${slot.provider.toUpperCase()}`);
 
     if (slot.provider === "gemini") {
       const parts = [{ text: prompt }];
-      base64DataUrls.forEach(dataUrl => {
-        parts.push({ inline_data: { mime_type: "image/jpeg", data: dataUrl.split(",")[1] } });
+      entriesWithBase64.forEach(e => {
+        parts.push({ inline_data: { mime_type: "image/jpeg", data: e.fullBase64.split(",")[1] } });
       });
       const payload = JSON.stringify({
         contents: [{ parts }],
         generationConfig: { temperature: 0.4, response_mime_type: "application/json" }
       });
-
       const baseUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(slot.model)}:generateContent`;
       let res = await fetch(`${baseUrl}?key=${encodeURIComponent(slot.key)}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: payload
+        method: "POST", headers: { "Content-Type": "application/json" }, body: payload
       });
-
       if (!res.ok && (res.status === 400 || res.status === 401 || res.status === 403)) {
         res = await fetch(baseUrl, {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "Authorization": `Bearer ${slot.key}` },
-          body: payload
+          method: "POST", headers: { "Content-Type": "application/json", "Authorization": `Bearer ${slot.key}` }, body: payload
         });
       }
-
       if (!res.ok) throw { status: res.status, message: await res.text() };
       const data = await res.json();
       return data.candidates[0].content.parts[0].text;
@@ -519,35 +552,17 @@ Réponds UNIQUEMENT avec un objet JSON valide (sans balises markdown \`\`\`json)
       mistral: "https://api.mistral.ai/v1/chat/completions",
       cerebras: "https://api.cerebras.ai/v1/chat/completions"
     };
-
-    const headers = {
-      "Content-Type": "application/json",
-      "Authorization": `Bearer ${slot.key}`
-    };
+    const headers = { "Content-Type": "application/json", "Authorization": `Bearer ${slot.key}` };
     if (slot.provider === "openrouter") {
       headers["HTTP-Referer"] = window.location.origin;
       headers["X-Title"] = "Vinted Batch Studio";
     }
-
     const content = [{ type: "text", text: prompt }];
-    base64DataUrls.forEach(dataUrl => {
-      content.push({ type: "image_url", image_url: { url: dataUrl } });
-    });
+    entriesWithBase64.forEach(e => content.push({ type: "image_url", image_url: { url: e.fullBase64 } }));
+    const body = { model: slot.model, temperature: 0.4, messages: [{ role: "user", content }] };
+    if (slot.provider === "mistral" || slot.provider === "openrouter") body.response_format = { type: "json_object" };
 
-    const body = {
-      model: slot.model,
-      temperature: 0.4,
-      messages: [{ role: "user", content }]
-    };
-    if (slot.provider === "mistral" || slot.provider === "openrouter") {
-      body.response_format = { type: "json_object" };
-    }
-
-    const res = await fetch(endpoints[slot.provider], {
-      method: "POST",
-      headers,
-      body: JSON.stringify(body)
-    });
+    const res = await fetch(endpoints[slot.provider], { method: "POST", headers, body: JSON.stringify(body) });
     if (!res.ok) throw { status: res.status, message: await res.text() };
     const data = await res.json();
     return data.choices[0].message.content;
@@ -559,6 +574,7 @@ Réponds UNIQUEMENT avec un objet JSON valide (sans balises markdown \`\`\`json)
     return JSON.parse(match ? match[0] : cleaned);
   }
 
+  // Chaque élément de batchQueue est un objet : { entries: [{ file, filename, role, previewUrl }] }
   let lastSortedFiles = [];
   let batchQueue = [];
   let isRunning = false;
@@ -567,9 +583,48 @@ Réponds UNIQUEMENT avec un objet JSON valide (sans balises markdown \`\`\`json)
   let errorCount = 0;
   let roundRobinIndex = 0;
 
-  function buildBatchesFromFiles(files, groupSize) {
+  function makeEntry(file, role) {
+    return {
+      file,
+      filename: file.webkitRelativePath || file.name,
+      role,
+      previewUrl: URL.createObjectURL(file)
+    };
+  }
+
+  function buildBatches(files, mode) {
+    if (files.length === 0) return [];
+    const existingNames = new Set();
+    savedItems.forEach(item => (item.filenames || []).forEach(fn => existingNames.add(fn)));
+    const freshFiles = files.filter(f => !existingNames.has(f.webkitRelativePath || f.name));
+    if (freshFiles.length === 0) return [];
+
     const batches = [];
-    for (let i = 0; i < files.length; i += groupSize) batches.push(files.slice(i, i + groupSize));
+    if (mode === "auto_tag") {
+      let current = [];
+      for (const f of freshFiles) {
+        const fname = f.webkitRelativePath || f.name;
+        const looksLikeTag = /etiquette|étiquette|tag|label|taille|size/i.test(fname);
+        if (current.length === 0) {
+          current.push(makeEntry(f, "garment"));
+        } else if (looksLikeTag && !current.some(e => e.role === "tag")) {
+          current.push(makeEntry(f, "tag"));
+        } else {
+          batches.push({ entries: current });
+          current = [makeEntry(f, "garment")];
+        }
+      }
+      if (current.length > 0) batches.push({ entries: current });
+      return batches;
+    }
+
+    const size = Math.max(1, parseInt(mode || "1", 10));
+    for (let i = 0; i < freshFiles.length; i += size) {
+      const slice = freshFiles.slice(i, i + size);
+      batches.push({
+        entries: slice.map((f, idx) => makeEntry(f, guessRoleFromName(f.webkitRelativePath || f.name, idx === 0)))
+      });
+    }
     return batches;
   }
 
@@ -585,20 +640,82 @@ Réponds UNIQUEMENT avec un objet JSON valide (sans balises markdown \`\`\`json)
   }
 
   function applyGroupingToQueue(showLog) {
-    const groupSize = Math.max(1, parseInt(document.getElementById("photos_per_item").value || "1", 10));
-    const allBatches = buildBatchesFromFiles(lastSortedFiles, groupSize);
-    const existingNames = new Set();
-    savedItems.forEach(item => (item.filenames || []).forEach(fn => existingNames.add(fn)));
-    const filtered = allBatches.filter(batch => !batch.map(f => f.webkitRelativePath || f.name).some(n => existingNames.has(n)));
-    batchQueue = filtered;
+    const mode = document.getElementById("grouping_mode").value;
+    batchQueue = buildBatches(lastSortedFiles, mode);
     doneCount = 0; errorCount = 0;
     updateProgressUI();
-    if (showLog) log(`📁 ${lastSortedFiles.length} photos → ${allBatches.length} article(s) (${allBatches.length - filtered.length} déjà traités, ${filtered.length} prêts).`);
-    document.getElementById("btnStart").disabled = filtered.length === 0;
+    renderPrepAtelier();
+    if (showLog) log(`📁 ${lastSortedFiles.length} photos → ${batchQueue.length} article(s) prêts dans l'atelier.`);
+    document.getElementById("btnStart").disabled = batchQueue.length === 0;
   }
 
   document.getElementById("folderInput").addEventListener("change", (e) => handleFilesSelected(e.target.files));
   document.getElementById("filesInput").addEventListener("change", (e) => handleFilesSelected(e.target.files));
+
+  function togglePhotoRole(batchIdx, entryIdx) {
+    const batch = batchQueue[batchIdx];
+    if (!batch || !batch.entries[entryIdx]) return;
+    const entry = batch.entries[entryIdx];
+    entry.role = entry.role === "tag" ? "garment" : "tag";
+    renderPrepAtelier();
+  }
+
+  function linkBatchWithNext(batchIdx) {
+    if (batchIdx < 0 || batchIdx >= batchQueue.length - 1) return;
+    const current = batchQueue[batchIdx];
+    const next = batchQueue[batchIdx + 1];
+    // Si le lot suivant commence par un vêtement et qu'on le lie à l'actuel, on peut marquer ses photos comme étiquette si besoin
+    current.entries.push(...next.entries);
+    batchQueue.splice(batchIdx + 1, 1);
+    updateProgressUI();
+    renderPrepAtelier();
+  }
+
+  function splitBatchLastPhoto(batchIdx) {
+    const batch = batchQueue[batchIdx];
+    if (!batch || batch.entries.length <= 1) return;
+    const popped = batch.entries.pop();
+    popped.role = "garment";
+    batchQueue.splice(batchIdx + 1, 0, { entries: [popped] });
+    updateProgressUI();
+    renderPrepAtelier();
+  }
+
+  function renderPrepAtelier() {
+    const panel = document.getElementById("prepPanel");
+    const list = document.getElementById("prepList");
+    document.getElementById("prepBatchCount").textContent = batchQueue.length;
+
+    if (batchQueue.length === 0) {
+      panel.style.display = "none";
+      list.innerHTML = "";
+      return;
+    }
+    panel.style.display = "block";
+
+    list.innerHTML = batchQueue.map((batch, bIdx) => `
+      <div class="prep-batch">
+        <div class="prep-photos">
+          ${batch.entries.map((entry, eIdx) => {
+            const isTag = entry.role === "tag";
+            return `
+              <div class="photo-slot ${isTag ? "is-tag" : ""}">
+                <img src="${entry.previewUrl}" alt="">
+                <div class="fname" title="${escapeHtml(entry.filename)}">${escapeHtml(entry.filename)}</div>
+                <button type="button" class="role-btn ${isTag ? "tag-active secondary" : "secondary"}" onclick="togglePhotoRole(${bIdx}, ${eIdx})">
+                  ${isTag ? "🏷️ Étiquette" : "👕 Vêtement"}
+                </button>
+              </div>
+            `;
+          }).join("")}
+        </div>
+        <div class="prep-controls">
+          ${bIdx < batchQueue.length - 1 ? `<button type="button" class="secondary btn-mini" onclick="linkBatchWithNext(${bIdx})">➕ Lier suivante</button>` : ""}
+          ${batch.entries.length > 1 ? `<button type="button" class="secondary btn-mini" onclick="splitBatchLastPhoto(${bIdx})">✂️ Séparer</button>` : ""}
+        </div>
+      </div>
+    `).join("");
+  }
 
   function compressImageToJpeg(file, maxDim = 1024, quality = 0.82) {
     return new Promise((resolve, reject) => {
@@ -628,13 +745,14 @@ Réponds UNIQUEMENT avec un objet JSON valide (sans balises markdown \`\`\`json)
     });
   }
 
-  async function processBatchWithPool(filesGroup, pool) {
-    const compressed = [];
-    for (const f of filesGroup) compressed.push(await compressImageToJpeg(f));
-    const fullImages = compressed.map(c => c.fullBase64);
-    const thumbs = compressed.map(c => c.thumbBase64);
-    const filenames = filesGroup.map(f => f.webkitRelativePath || f.name);
-    const prompt = buildPrompt(filesGroup.length);
+  async function processBatchWithPool(batchObj, pool) {
+    const entriesWithData = [];
+    for (const e of batchObj.entries) {
+      const comp = await compressImageToJpeg(e.file);
+      entriesWithData.push({ ...e, ...comp });
+    }
+
+    const prompt = buildPrompt(entriesWithData);
     const strategy = document.getElementById("strategy").value;
 
     for (let attempt = 0; attempt < pool.length * 2; attempt++) {
@@ -649,13 +767,15 @@ Réponds UNIQUEMENT avec un objet JSON valide (sans balises markdown \`\`\`json)
 
       const slot = strategy === "round_robin" ? available[roundRobinIndex++ % available.length] : available[0];
       try {
-        const rawResponse = await callProviderAPI(slot, fullImages, prompt);
+        const rawResponse = await callProviderAPI(slot, entriesWithData, prompt);
         const parsed = parseAIJson(rawResponse);
         const fullDesc = `${parsed.description || ""}\n\n📏 Taille : ${parsed.taille || "Non précisée"}\n🏷️ Marque : ${parsed.marque || "Non précisée"}\n✨ État : ${parsed.etat || "Très bon état"}\n\n${parsed.hashtags || ""}`.trim();
 
         const record = normalizeRecord({
-          filenames, thumbs,
-          titre: parsed.titre || filenames[0],
+          filenames: entriesWithData.map(x => x.filename),
+          thumbs: entriesWithData.map(x => x.thumbBase64),
+          roles: entriesWithData.map(x => x.role),
+          titre: parsed.titre || entriesWithData[0].filename,
           marque: parsed.marque || "",
           taille: parsed.taille || "",
           couleur: parsed.couleur || "",
@@ -691,7 +811,6 @@ Réponds UNIQUEMENT avec un objet JSON valide (sans balises markdown \`\`\`json)
     const pool = getKeyPool();
     if (pool.length === 0) return alert("Ajoute au moins une clé API.");
 
-    // Auto-détecter les modèles vides avant de lancer le lot
     for (const p of ["groq", "openrouter", "mistral", "cerebras", "gemini"]) {
       const inputEl = document.getElementById(`model_${p}`);
       if (!inputEl.value.trim() && getFirstKeyForProvider(p)) {
@@ -707,7 +826,9 @@ Réponds UNIQUEMENT avec un objet JSON valide (sans balises markdown \`\`\`json)
 
     while (batchQueue.length > 0 && !isPaused) {
       const currentBatch = batchQueue.shift();
-      const labelName = currentBatch.map(f => f.webkitRelativePath || f.name).join(" + ");
+      updateProgressUI();
+      renderPrepAtelier();
+      const labelName = currentBatch.entries.map(e => `${e.filename}[${e.role === "tag" ? "🏷️" : "👕"}]`).join(" + ");
       log(`🔄 Analyse : ${labelName}...`);
       try {
         const res = await processBatchWithPool(currentBatch, updatedPool);
@@ -719,7 +840,6 @@ Réponds UNIQUEMENT avec un objet JSON valide (sans balises markdown \`\`\`json)
         errorCount++;
         log(`❌ Abandon ${labelName} : ${e.message}`);
       }
-      updateProgressUI();
       if (batchQueue.length > 0 && !isPaused && delayMs > 0) await sleep(delayMs);
     }
 
@@ -736,21 +856,68 @@ Réponds UNIQUEMENT avec un objet JSON valide (sans balises markdown \`\`\`json)
     log("⏸️ En pause.");
   }
 
-  async function mergeWithNext(id) {
-    const idx = savedItems.findIndex(i => i.id === id);
-    if (idx === -1 || idx >= savedItems.length - 1) return;
-    const current = savedItems[idx], next = savedItems[idx + 1];
-    const merged = normalizeRecord({
-      ...current,
-      filenames: [...(current.filenames || []), ...(next.filenames || [])],
-      thumbs: [...(current.thumbs || []), ...(next.thumbs || [])],
-      description: `${current.description}\n\n--- Notes ajoutées ---\n${next.description}`
-    });
-    await saveItemToDB(merged);
-    await deleteItemFromDB(next.id);
-    savedItems[idx] = merged;
-    updateSavedStats(); renderCards();
+  // Ajout d'une photo d'étiquette sur une annonce déjà générée et mise à jour via l'IA
+  function triggerAttachTag(itemId) {
+    attachTargetItemId = itemId;
+    const input = document.getElementById("attachTagInput");
+    input.value = "";
+    input.click();
   }
+
+  document.getElementById("attachTagInput").addEventListener("change", async (e) => {
+    const file = e.target.files[0];
+    const itemId = attachTargetItemId;
+    attachTargetItemId = null;
+    if (!file || !itemId) return;
+
+    const item = savedItems.find(i => i.id === itemId);
+    if (!item) return;
+
+    const pool = getKeyPool();
+    if (pool.length === 0) return alert("Configure au moins une clé API pour analyser l'étiquette.");
+
+    log(`🏷️ Ajout de l'étiquette "${file.name}" sur "${item.titre}"...`);
+    const comp = await compressImageToJpeg(file);
+    item.filenames = [...(item.filenames || []), file.name];
+    item.thumbs = [...(item.thumbs || []), comp.thumbBase64];
+    item.roles = [...(item.roles || []), "tag"];
+    item.filename = item.filenames.join(" + ");
+    item.thumb = item.thumbs[0];
+
+    const prompt = `Tu reçois la photo d'une ÉTIQUETTE pour le vêtement suivant :
+Titre actuel : ${item.titre}
+Marque actuelle : ${item.marque}
+Taille actuelle : ${item.taille}
+
+Lis l'étiquette (marque, taille, matière, entretien) et mets à jour les informations de l'annonce en français.
+Réponds UNIQUEMENT avec un objet JSON valide :
+{
+  "titre": "Titre mis à jour avec marque/taille si pertinent",
+  "marque": "Marque sur étiquette",
+  "taille": "Taille sur étiquette",
+  "couleur": "${escapeJsonString(item.couleur)}",
+  "etat": "${escapeJsonString(item.etat)}",
+  "prix_estime": "${escapeJsonString(item.prix)}",
+  "description": "Description mise à jour intégrant la taille, la marque et les infos d'étiquette",
+  "hashtags": "#vinted #mode"
+}`;
+
+    const slot = pool.find(s => s.cooldownUntil <= Date.now()) || pool[0];
+    try {
+      const raw = await callProviderAPI(slot, [{ filename: file.name, role: "tag", fullBase64: comp.fullBase64 }], prompt);
+      const parsed = parseAIJson(raw);
+      item.titre = parsed.titre || item.titre;
+      item.marque = parsed.marque || item.marque;
+      item.taille = parsed.taille || item.taille;
+      item.description = `${parsed.description || item.description}\n\n📏 Taille : ${item.taille || "Non précisée"}\n🏷️ Marque : ${item.marque || "Non précisée"}\n\n${parsed.hashtags || ""}`.trim();
+      log(`✅ Étiquette reliée et fiche mise à jour (${item.marque} • Taille ${item.taille}).`);
+    } catch (err) {
+      log(`⚠️ Étiquette ajoutée à la fiche, mais mise à jour IA impossible : ${String(err.message || err).slice(0, 90)}`);
+    }
+
+    await saveItemToDB(item);
+    renderCards();
+  });
 
   function renderCards() {
     const query = document.getElementById("searchInput").value.toLowerCase().trim();
@@ -761,10 +928,11 @@ Réponds UNIQUEMENT avec un objet JSON valide (sans balises markdown \`\`\`json)
       (item.description || "").toLowerCase().includes(query) ||
       (item.filename || "").toLowerCase().includes(query)
     );
-    grid.innerHTML = filtered.map((item, idx) => {
+    grid.innerHTML = filtered.map(item => {
       const thumbs = item.thumbs && item.thumbs.length > 0 ? item.thumbs : [item.thumb];
+      const roles = item.roles || [];
+      const tagCount = roles.filter(r => r === "tag").length;
       const isMulti = thumbs.length > 1;
-      const canMergeNext = !query && idx < filtered.length - 1;
       return `
       <div class="item-card">
         <div class="item-header">
@@ -772,6 +940,7 @@ Réponds UNIQUEMENT avec un objet JSON valide (sans balises markdown \`\`\`json)
           <div class="item-meta">
             <div class="item-filename">${escapeHtml(item.filename)}</div>
             <div class="item-tags">
+              ${tagCount > 0 ? `<span class="tag tag-pill">🏷️ ${tagCount} étiquette(s)</span>` : ""}
               ${item.prix ? `<span class="tag price">${escapeHtml(item.prix)}</span>` : ""}
               ${item.taille ? `<span class="tag">Taille: ${escapeHtml(item.taille)}</span>` : ""}
               ${item.marque ? `<span class="tag">${escapeHtml(item.marque)}</span>` : ""}
@@ -786,7 +955,7 @@ Réponds UNIQUEMENT avec un objet JSON valide (sans balises markdown \`\`\`json)
         <div class="item-actions">
           <button onclick="copyAnnonce(${item.id}, this)">📋 Copier</button>
           <button class="secondary" onclick="copyTitle(${item.id}, this)">Titre</button>
-          ${canMergeNext ? `<button class="secondary" onclick="mergeWithNext(${item.id})">🔗 Fusionner</button>` : ""}
+          <button class="secondary" onclick="triggerAttachTag(${item.id})">🏷️ Étiquette</button>
           <button class="danger" onclick="deleteItemFromDB(${item.id})">🗑️</button>
         </div>
       </div>`;
@@ -849,6 +1018,7 @@ Réponds UNIQUEMENT avec un objet JSON valide (sans balises markdown \`\`\`json)
   function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
   function dateStamp() { return new Date().toISOString().slice(0, 10); }
   function escapeHtml(str) { return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function escapeJsonString(str) { return String(str || "").replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\n/g, "\\n"); }
   function downloadBlob(content, filename, type) {
     const blob = new Blob([content], { type }); const url = URL.createObjectURL(blob);
     const a = document.createElement("a"); a.href = url; a.download = filename; a.click(); URL.revokeObjectURL(url);
